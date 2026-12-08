@@ -1,0 +1,3096 @@
+{
+"rev": "A.1",
+"date": "07-Dec-2026",
+"P": {
+"X.MARK": 2580,
+"X.LOAD": 1880,
+"X.UNLOAD": 3380,
+"X.LS": 2140,
+"X.PF": 2230,
+"X.AOI1": 2910,
+"X.AOI2": 3050,
+"X.IV": 1640,
+"X.RAIL_IN0": 700,
+"X.RAIL_IN1": 2050,
+"X.RAIL_OUT0": 3210,
+"X.RAIL_OUT1": 4360,
+"X.FLIP": 3770,
+"X.TRAYIN": 960,
+"X.TRAYOUT": 4170,
+"X.MAG_IN": 690,
+"X.MAG_OUT": 4370,
+"Y.RAIL_B": 760,
+"Y.LANE_A": 1000,
+"Y.LANE_B": 1300,
+"TBL.DATUM_OFS": 80,
+"Z.PL": 950,
+"Z.F": 958,
+"LSR.FIELD": 200,
+"MOT.FLIP_T": 1.2,
+"VIS.LS_V": 400,
+"VIS.AOI_V": 300,
+"MOT.X_VMAX": 1.5,
+"MOT.X_AMAX": 10.0,
+"VIS.AOI_FOV": 81.9,
+"CT.SCAN_MARGIN": 10
+},
+"A": {
+"laneX": {
+"A": 2550.0,
+"B": 1880.0
+},
+"tool": {
+"InletS": {
+"y": 725.0,
+"zb": 1098.0
+},
+"InletC": {
+"y": 692.05,
+"zb": 980.0
+},
+"OutletS": {
+"y": 1045.0,
+"zb": 1098.0
+},
+"OutletC": {
+"y": 1012.05,
+"zb": 980.0
+}
+},
+"alignY": 1305.0,
+"aoiY": 1045.0,
+"pushX": 335.0,
+"insertX": 3995.0,
+"flipY": 692.0,
+"flipZ": 960.0,
+"liftZ": 880.0,
+"radj": {
+"S": 689.5000001,
+"C": 623.6000001
+},
+"lens": {
+"A": {
+"x": 2580,
+"y": 1000,
+"z": 1333.0
+},
+"B": {
+"x": 2580,
+"y": 1300,
+"z": 1333.0
+}
+},
+"magIn": {
+"S": {
+"x": 555.0,
+"z0": 814.0,
+"pitch": 24.0,
+"n": 12
+},
+"C": {
+"x": 517.5,
+"z0": 800.0,
+"pitch": 74.67,
+"n": 4
+}
+},
+"magOut": {
+"S": {
+"x": 4505.0,
+"z0": 814.0,
+"pitch": 24.0,
+"n": 12
+},
+"C": {
+"x": 4542.5,
+"z0": 800.0,
+"pitch": 74.67,
+"n": 4
+}
+},
+"trayStack": {
+"z0": 985.0,
+"pitch": 7.62,
+"n": 12
+}
+},
+"scen": [
+{
+"id": "S1",
+"name": "FCBGA 35x35 lid, JEDEC tray",
+"cfg": "C",
+"loose": true,
+"carrier": {
+"kind": "tray",
+"L": 322.6,
+"W": 135.9,
+"T": 7.62,
+"u": 35,
+"uh": 2.6,
+"rows": 3,
+"cols": 7,
+"px": 44.0,
+"py": 42.0,
+"n": 20
+},
+"units": 20,
+"lane": {
+"t_unit": 1.1618,
+"t_text": 0.5984,
+"t_dmc": 0.5533,
+"npos": 2,
+"t_step": 0.878,
+"T_lane": 32.174
+},
+"ph": {
+"Load": 0.9015,
+"Align": 2.2682,
+"Mark P1": 11.6495,
+"Step": 0.878,
+"Mark P2": 11.6495,
+"AOI": 2.9165,
+"Unload": 0.6875,
+"Return": 1.2233
+},
+"n1": 10,
+"n2": 10,
+"mk_off": 0.02,
+"al": {
+"run": 0.4549,
+"scan": 1.0815,
+"p1": 0.6068
+},
+"ao": {
+"run": 0.3546,
+"win": 1.8817,
+"exit": 0.6402
+},
+"steps": [
+[
+"Load",
+"Inlet picker Z down to place height, soft touch last 3 mm",
+0.3718,
+"ED",
+"S-curve 27 mm at 0.25 m/s, 4.0 m/s2 + soft touch 0.15 s",
+1,
+"Inlet picker"
+],
+[
+"Load",
+"Carrier set on datum pins; gripper fingers open + confirm",
+0.12,
+"ED",
+"CT.GRIP",
+1,
+"Inlet picker"
+],
+[
+"Load",
+"Picker Z up to clearance (lane free to move)",
+0.1837,
+"ED",
+"12 mm + switch confirm",
+1,
+"Inlet picker"
+],
+[
+"Load",
+"Datum pushers register carrier to datum B and X stop + confirm",
+0.107,
+"ED",
+"valve + cylinder + switch",
+1,
+"Lane"
+],
+[
+"Load",
+"Carrier end clamps close + confirm",
+0.107,
+"ED",
+"valve + cylinder + switch",
+1,
+"Lane"
+],
+[
+"Load",
+"Loaded handshake to lane controller",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"Align",
+"Run-in from load position to scan start",
+0.4549,
+"ED",
+"89 mm, ramp to 400 mm/s (encoder-triggered lines)",
+1,
+"Lane"
+],
+[
+"Align",
+"Line-scan + 3D-profile acquisition window",
+1.0815,
+"ED",
+"L + 90 mm stagger + 2 x 10 mm at 400 mm/s",
+1,
+"Lane"
+],
+[
+"Align",
+"Decelerate and move to field 1 (P1)",
+0.6068,
+"ED",
+"112 mm from scan speed, a = 1.0 m/s2",
+1,
+"Lane"
+],
+[
+"Align",
+"Settle to +/-2 um at P1",
+0.08,
+"PS",
+"CT.X_SET_F",
+1,
+"Lane"
+],
+[
+"Align",
+"Alignment processing (overlapped with move and settle)",
+0.26,
+"AS",
+"0.22 s + 20 units x 2.0 ms",
+0,
+"Vision PC"
+],
+[
+"Align",
+"Wait for alignment result beyond move and settle",
+0.0,
+"ED",
+"processing - (move + settle)",
+1,
+"Lane"
+],
+[
+"Align",
+"Download corrected field-1 job (unit transforms, serial text)",
+0.045,
+"AS",
+"0.03 s + 10 x 0.3 ms + handshake",
+1,
+"Lane"
+],
+[
+"Align",
+"Table Z focus correction from 3D map (during the move)",
+0.12,
+"ED",
+"Z +/-0.5 mm, overlapped",
+0,
+"Lane"
+],
+[
+"Mark P1",
+"Field start: correction table, height map, first jump",
+0.015,
+"AS",
+"CT.FIELD_OH",
+1,
+"Lane"
+],
+[
+"Mark P1",
+"Laser start latency incl. first-pulse suppression",
+0.005,
+"PS",
+"CT.LSR_LAT",
+1,
+"Lane"
+],
+[
+"Mark P1",
+"Mark 10 units x 1161.8 ms",
+11.6175,
+"AS",
+"text 598.4 + code 553.3 + unit jump 10.02 ms",
+1,
+"Lane"
+],
+[
+"Mark P1",
+"Field done handshake",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"Step",
+"Step to field 2 (P2)",
+0.798,
+"ED",
+"133 mm at 0.5 m/s, 1.0 m/s2",
+1,
+"Lane"
+],
+[
+"Step",
+"Settle to +/-2 um at P2",
+0.08,
+"PS",
+"CT.X_SET_F",
+1,
+"Lane"
+],
+[
+"Step",
+"Download field-2 job (double-buffered, during the step)",
+0.033,
+"AS",
+"overlapped",
+0,
+"Lane"
+],
+[
+"Mark P2",
+"Field start: correction table, height map, first jump",
+0.015,
+"AS",
+"CT.FIELD_OH",
+1,
+"Lane"
+],
+[
+"Mark P2",
+"Laser start latency incl. first-pulse suppression",
+0.005,
+"PS",
+"CT.LSR_LAT",
+1,
+"Lane"
+],
+[
+"Mark P2",
+"Mark 10 units x 1161.8 ms",
+11.6175,
+"AS",
+"text 598.4 + code 553.3 + unit jump 10.02 ms",
+1,
+"Lane"
+],
+[
+"Mark P2",
+"Field done handshake",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"AOI",
+"Run-in from P2 to AOI window",
+0.3546,
+"ED",
+"51 mm, ramp to 300 mm/s",
+1,
+"Lane"
+],
+[
+"AOI",
+"AOI fly-by window, 2 cameras, strobed frames",
+1.8817,
+"ED",
+"L + 140 mm stagger + 82 mm FOV + 2 x 10 mm at 300 mm/s",
+1,
+"Lane"
+],
+[
+"AOI",
+"Exit move to unload position",
+0.6402,
+"ED",
+"118 mm from fly-by speed",
+1,
+"Lane"
+],
+[
+"AOI",
+"Settle to +/-20 um at unload",
+0.04,
+"PS",
+"CT.X_SET_C",
+1,
+"Lane"
+],
+[
+"AOI",
+"AOI OCR/OCV + code grading (background, result before output)",
+0.22,
+"AS",
+"0.10 s + 20 x 6.0 ms",
+0,
+"Vision PC"
+],
+[
+"Unload",
+"Outlet picker Z down to pick height, with unclamp in parallel",
+0.3718,
+"ED",
+"max(picker down 0.37 s, unclamp 0.11 s)",
+1,
+"Outlet picker"
+],
+[
+"Unload",
+"Gripper fingers close under carrier edge + confirm",
+0.12,
+"ED",
+"CT.GRIP",
+1,
+"Outlet picker"
+],
+[
+"Unload",
+"Picker Z up to clearance (lane free to return)",
+0.1837,
+"ED",
+"12 mm + confirm",
+1,
+"Outlet picker"
+],
+[
+"Unload",
+"Unloaded handshake",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"Return",
+"Return to load position (empty table)",
+1.1833,
+"ED",
+"1500 mm at 1.5 m/s, 10.0 m/s2, 300 m/s3",
+1,
+"Lane"
+],
+[
+"Return",
+"Settle to +/-20 um at load",
+0.04,
+"PS",
+"CT.X_SET_C",
+1,
+"Lane"
+]
+],
+"pk": {
+"ty": [
+1.3158,
+1.8133
+],
+"tr": [
+1.2758,
+1.7733
+],
+"pick_rail": 0.7393,
+"place_rail": 0.7393,
+"lane_place": 0.6755,
+"lane_pick": 0.6755,
+"t_zu_rest": 0.2081,
+"t_in": [
+4.2144,
+5.2095
+],
+"t_out": [
+4.2144,
+5.2095
+],
+"t_pk_in": 4.712,
+"t_pk_out": 4.712
+},
+"io": {
+"in": [
+[
+"Lifter up to stack",
+0.45
+],
+[
+"Singulation fingers open",
+0.107
+],
+[
+"Lifter down one tray pitch",
+0.2
+],
+[
+"Singulation fingers close",
+0.107
+],
+[
+"Lifter down to rail",
+0.45
+]
+],
+"out": [
+[
+"Lifter up into stack",
+0.45
+],
+[
+"Stack fingers open",
+0.107
+],
+[
+"Stack fingers close",
+0.107
+],
+[
+"Lifter down",
+0.45
+]
+],
+"flip": [],
+"rail": [
+[
+"Rail transport to inlet vision stop",
+2.15
+],
+[
+"Inlet vision: orientation + carrier ID",
+0.25
+],
+[
+"Stopper release + restart",
+0.1
+],
+[
+"Rail transport to pick position + stopper",
+1.15
+]
+],
+"t_in": 1.314,
+"t_out": 1.114,
+"t_flip": 0.0,
+"t_rail_in": 3.65
+},
+"shared": {
+"t_pk": 4.712,
+"t_pk_in": 4.712,
+"t_pk_out": 4.712,
+"t_al_res": 1.9315,
+"t_aoi_res": 2.7317,
+"t_io": 1.314,
+"t_vpc": 0.48
+},
+"rates": {
+"Lanes (2)": 0.0622,
+"Inlet picker": 0.2122,
+"Outlet picker": 0.2122,
+"Alignment gantry": 0.5177,
+"AOI gantry": 0.3661,
+"I/O module": 0.761,
+"Vision PC (GPU)": 2.0833
+},
+"bottleneck": "Lanes (2)",
+"ty": [
+1.3158,
+1.8133
+],
+"acc": 1.0,
+"uph_th": 4476,
+"uph_su": 4185,
+"uph_oee": 3976,
+"util": 0.7222,
+"chars": 40,
+"P": 0.935,
+"A": 0.9548,
+"Q": 0.995,
+"oee": 0.8883,
+"uptime": 0.9826,
+"perf": [
+[
+"Alignment re-scans",
+0.0004,
+"0.5 % x 2.46 s / lane cycle"
+],
+[
+"Pick retries",
+0.0,
+"0.1 % x 1.0 s / lane cycle"
+],
+[
+"PC and network timing jitter",
+0.01,
+"allowance"
+],
+[
+"Minor stops and auto-recoveries",
+0.01,
+"< 1 min, not logged as assists"
+],
+[
+"Lot pipeline fill and drain",
+0.0445,
+"(lane cycle + inlet rail 3.6 s) per 50-carrier lot"
+]
+],
+"avail": [
+[
+"Magazine or tray-stack replenishment (in + out)",
+0.0,
+"20 carriers per load; swap 20 s + mapping 0.0 s - buffer 32.2 s = 0.0 s lost each side"
+],
+[
+"Assists (MTBA / MTTA)",
+0.0083,
+"MTBA 2.0 h, MTTA 1.0 min"
+],
+[
+"Repairs (MTTR / MTBF target)",
+0.004,
+"MTTR 1.0 h / MTBF 250 h"
+],
+[
+"Scheduled PM",
+0.0051,
+"3.7 h per month"
+],
+[
+"Camera-laser re-calibration (lane by lane)",
+0.0063,
+"3 min every 4 h, other lane runs"
+],
+[
+"Laser power check (lane by lane)",
+0.0021,
+"2 min every 8 h, other lane runs"
+],
+[
+"Recipe changes + first-article check",
+0.0125,
+"2 per shift x (1 min CO-01 + 2 min first article)"
+],
+[
+"Laser warm-up",
+0.0069,
+"10 min per day"
+]
+],
+"qual": [
+[
+"AOI true rejects",
+0.003,
+"process"
+],
+[
+"AOI false rejects",
+0.002,
+"re-inspected offline"
+]
+],
+"legacy": {
+"T_lane": 32.12,
+"uph_th": 4483.76,
+"uph_oee": 3941.6
+},
+"t_car": 16.087,
+"io_lost": 0.0,
+"io_N": 20.0
+},
+{
+"id": "S2",
+"name": "PBGA 27x27, process boat",
+"cfg": "C",
+"loose": true,
+"carrier": {
+"kind": "boat",
+"L": 325.0,
+"W": 160.0,
+"T": 12.0,
+"u": 27,
+"uh": 2.2,
+"rows": 5,
+"cols": 10,
+"px": 31.0,
+"py": 30.0,
+"n": 50
+},
+"units": 50,
+"lane": {
+"t_unit": 0.6866,
+"t_text": 0.384,
+"t_dmc": 0.2956,
+"npos": 2,
+"t_step": 0.8845,
+"T_lane": 43.274
+},
+"ph": {
+"Load": 0.9015,
+"Align": 2.2692,
+"Mark P1": 17.1974,
+"Step": 0.8845,
+"Mark P2": 17.1974,
+"AOI": 2.9132,
+"Unload": 0.6875,
+"Return": 1.2233
+},
+"n1": 25,
+"n2": 25,
+"mk_off": 0.02,
+"al": {
+"run": 0.4518,
+"scan": 1.0875,
+"p1": 0.6004
+},
+"ao": {
+"run": 0.3463,
+"win": 1.8897,
+"exit": 0.6372
+},
+"steps": [
+[
+"Load",
+"Inlet picker Z down to place height, soft touch last 3 mm",
+0.3718,
+"ED",
+"S-curve 27 mm at 0.25 m/s, 4.0 m/s2 + soft touch 0.15 s",
+1,
+"Inlet picker"
+],
+[
+"Load",
+"Carrier set on datum pins; gripper fingers open + confirm",
+0.12,
+"ED",
+"CT.GRIP",
+1,
+"Inlet picker"
+],
+[
+"Load",
+"Picker Z up to clearance (lane free to move)",
+0.1837,
+"ED",
+"12 mm + switch confirm",
+1,
+"Inlet picker"
+],
+[
+"Load",
+"Datum pushers register carrier to datum B and X stop + confirm",
+0.107,
+"ED",
+"valve + cylinder + switch",
+1,
+"Lane"
+],
+[
+"Load",
+"Carrier end clamps close + confirm",
+0.107,
+"ED",
+"valve + cylinder + switch",
+1,
+"Lane"
+],
+[
+"Load",
+"Loaded handshake to lane controller",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"Align",
+"Run-in from load position to scan start",
+0.4518,
+"ED",
+"88 mm, ramp to 400 mm/s (encoder-triggered lines)",
+1,
+"Lane"
+],
+[
+"Align",
+"Line-scan + 3D-profile acquisition window",
+1.0875,
+"ED",
+"L + 90 mm stagger + 2 x 10 mm at 400 mm/s",
+1,
+"Lane"
+],
+[
+"Align",
+"Decelerate and move to field 1 (P1)",
+0.6004,
+"ED",
+"110 mm from scan speed, a = 1.0 m/s2",
+1,
+"Lane"
+],
+[
+"Align",
+"Settle to +/-2 um at P1",
+0.08,
+"PS",
+"CT.X_SET_F",
+1,
+"Lane"
+],
+[
+"Align",
+"Alignment processing (overlapped with move and settle)",
+0.32,
+"AS",
+"0.22 s + 50 units x 2.0 ms",
+0,
+"Vision PC"
+],
+[
+"Align",
+"Wait for alignment result beyond move and settle",
+0.0,
+"ED",
+"processing - (move + settle)",
+1,
+"Lane"
+],
+[
+"Align",
+"Download corrected field-1 job (unit transforms, serial text)",
+0.0495,
+"AS",
+"0.03 s + 25 x 0.3 ms + handshake",
+1,
+"Lane"
+],
+[
+"Align",
+"Table Z focus correction from 3D map (during the move)",
+0.12,
+"ED",
+"Z +/-0.5 mm, overlapped",
+0,
+"Lane"
+],
+[
+"Mark P1",
+"Field start: correction table, height map, first jump",
+0.015,
+"AS",
+"CT.FIELD_OH",
+1,
+"Lane"
+],
+[
+"Mark P1",
+"Laser start latency incl. first-pulse suppression",
+0.005,
+"PS",
+"CT.LSR_LAT",
+1,
+"Lane"
+],
+[
+"Mark P1",
+"Mark 25 units x 686.6 ms",
+17.1654,
+"AS",
+"text 384.0 + code 295.6 + unit jump 6.98 ms",
+1,
+"Lane"
+],
+[
+"Mark P1",
+"Field done handshake",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"Step",
+"Step to field 2 (P2)",
+0.8045,
+"ED",
+"135 mm at 0.5 m/s, 1.0 m/s2",
+1,
+"Lane"
+],
+[
+"Step",
+"Settle to +/-2 um at P2",
+0.08,
+"PS",
+"CT.X_SET_F",
+1,
+"Lane"
+],
+[
+"Step",
+"Download field-2 job (double-buffered, during the step)",
+0.0375,
+"AS",
+"overlapped",
+0,
+"Lane"
+],
+[
+"Mark P2",
+"Field start: correction table, height map, first jump",
+0.015,
+"AS",
+"CT.FIELD_OH",
+1,
+"Lane"
+],
+[
+"Mark P2",
+"Laser start latency incl. first-pulse suppression",
+0.005,
+"PS",
+"CT.LSR_LAT",
+1,
+"Lane"
+],
+[
+"Mark P2",
+"Mark 25 units x 686.6 ms",
+17.1654,
+"AS",
+"text 384.0 + code 295.6 + unit jump 6.98 ms",
+1,
+"Lane"
+],
+[
+"Mark P2",
+"Field done handshake",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"AOI",
+"Run-in from P2 to AOI window",
+0.3463,
+"ED",
+"49 mm, ramp to 300 mm/s",
+1,
+"Lane"
+],
+[
+"AOI",
+"AOI fly-by window, 2 cameras, strobed frames",
+1.8897,
+"ED",
+"L + 140 mm stagger + 82 mm FOV + 2 x 10 mm at 300 mm/s",
+1,
+"Lane"
+],
+[
+"AOI",
+"Exit move to unload position",
+0.6372,
+"ED",
+"117 mm from fly-by speed",
+1,
+"Lane"
+],
+[
+"AOI",
+"Settle to +/-20 um at unload",
+0.04,
+"PS",
+"CT.X_SET_C",
+1,
+"Lane"
+],
+[
+"AOI",
+"AOI OCR/OCV + code grading (background, result before output)",
+0.4,
+"AS",
+"0.10 s + 50 x 6.0 ms",
+0,
+"Vision PC"
+],
+[
+"Unload",
+"Outlet picker Z down to pick height, with unclamp in parallel",
+0.3718,
+"ED",
+"max(picker down 0.37 s, unclamp 0.11 s)",
+1,
+"Outlet picker"
+],
+[
+"Unload",
+"Gripper fingers close under carrier edge + confirm",
+0.12,
+"ED",
+"CT.GRIP",
+1,
+"Outlet picker"
+],
+[
+"Unload",
+"Picker Z up to clearance (lane free to return)",
+0.1837,
+"ED",
+"12 mm + confirm",
+1,
+"Outlet picker"
+],
+[
+"Unload",
+"Unloaded handshake",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"Return",
+"Return to load position (empty table)",
+1.1833,
+"ED",
+"1500 mm at 1.5 m/s, 10.0 m/s2, 300 m/s3",
+1,
+"Lane"
+],
+[
+"Return",
+"Settle to +/-20 um at load",
+0.04,
+"PS",
+"CT.X_SET_C",
+1,
+"Lane"
+]
+],
+"pk": {
+"ty": [
+1.3158,
+1.8133
+],
+"tr": [
+1.2758,
+1.7733
+],
+"pick_rail": 0.7393,
+"place_rail": 0.7393,
+"lane_place": 0.6755,
+"lane_pick": 0.6755,
+"t_zu_rest": 0.2081,
+"t_in": [
+4.2144,
+5.2095
+],
+"t_out": [
+4.2144,
+5.2095
+],
+"t_pk_in": 4.712,
+"t_pk_out": 4.712
+},
+"io": {
+"in": [
+[
+"Elevator index one slot + settle",
+0.3291
+],
+[
+"Slot sensor confirm",
+0.015
+],
+[
+"Pusher out 200 mm",
+0.8667
+],
+[
+"Pusher return",
+0.8667
+]
+],
+"out": [
+[
+"Inserter push into slot + cushion",
+1.05
+],
+[
+"Inserter return",
+1.0
+],
+[
+"Elevator index one slot + settle",
+0.3291
+],
+[
+"Slot sensor confirm",
+0.015
+]
+],
+"flip": [
+[
+"Cover clamps close",
+0.107
+],
+[
+"Index pin out",
+0.107
+],
+[
+"Rotate 180 deg",
+1.2
+],
+[
+"Index pin in",
+0.107
+],
+[
+"Cover clamps open",
+0.107
+]
+],
+"rail": [
+[
+"Rail transport to inlet vision stop",
+2.4187
+],
+[
+"Inlet vision: orientation + carrier ID",
+0.25
+],
+[
+"Stopper release + restart",
+0.1
+],
+[
+"Rail transport to pick position + stopper",
+1.15
+]
+],
+"t_in": 2.0775,
+"t_out": 2.3941,
+"t_flip": 1.628,
+"t_rail_in": 3.9187
+},
+"shared": {
+"t_pk": 4.712,
+"t_pk_in": 4.712,
+"t_pk_out": 4.712,
+"t_al_res": 1.9375,
+"t_aoi_res": 2.7397,
+"t_io": 2.3941,
+"t_vpc": 0.72
+},
+"rates": {
+"Lanes (2)": 0.0462,
+"Inlet picker": 0.2122,
+"Outlet picker": 0.2122,
+"Alignment gantry": 0.5161,
+"AOI gantry": 0.365,
+"I/O module": 0.4177,
+"Vision PC (GPU)": 1.3889
+},
+"bottleneck": "Lanes (2)",
+"ty": [
+1.3158,
+1.8133
+],
+"acc": 1.0,
+"uph_th": 8319,
+"uph_su": 7787,
+"uph_oee": 7239,
+"util": 0.7933,
+"chars": 30,
+"P": 0.9361,
+"A": 0.9343,
+"Q": 0.995,
+"oee": 0.8702,
+"uptime": 0.9826,
+"perf": [
+[
+"Alignment re-scans",
+0.0003,
+"0.5 % x 2.47 s / lane cycle"
+],
+[
+"Pick retries",
+0.0,
+"0.1 % x 1.0 s / lane cycle"
+],
+[
+"PC and network timing jitter",
+0.01,
+"allowance"
+],
+[
+"Minor stops and auto-recoveries",
+0.01,
+"< 1 min, not logged as assists"
+],
+[
+"Lot pipeline fill and drain",
+0.0436,
+"(lane cycle + inlet rail 3.9 s) per 50-carrier lot"
+]
+],
+"avail": [
+[
+"Magazine or tray-stack replenishment (in + out)",
+0.0206,
+"12 carriers per load; swap 40 s + mapping 6.0 s - buffer 43.3 s = 2.7 s lost each side"
+],
+[
+"Assists (MTBA / MTTA)",
+0.0083,
+"MTBA 2.0 h, MTTA 1.0 min"
+],
+[
+"Repairs (MTTR / MTBF target)",
+0.004,
+"MTTR 1.0 h / MTBF 250 h"
+],
+[
+"Scheduled PM",
+0.0051,
+"3.7 h per month"
+],
+[
+"Camera-laser re-calibration (lane by lane)",
+0.0063,
+"3 min every 4 h, other lane runs"
+],
+[
+"Laser power check (lane by lane)",
+0.0021,
+"2 min every 8 h, other lane runs"
+],
+[
+"Recipe changes + first-article check",
+0.0125,
+"2 per shift x (1 min CO-01 + 2 min first article)"
+],
+[
+"Laser warm-up",
+0.0069,
+"10 min per day"
+]
+],
+"qual": [
+[
+"AOI true rejects",
+0.003,
+"process"
+],
+[
+"AOI false rejects",
+0.002,
+"re-inspected offline"
+]
+],
+"legacy": {
+"T_lane": 43.11,
+"uph_th": 8349.87,
+"uph_oee": 7340.23
+},
+"t_car": 21.637,
+"io_lost": 2.726,
+"io_N": 12.0
+},
+{
+"id": "S3",
+"name": "BGA 15x15, JEDEC tray (benchmark)",
+"cfg": "C",
+"loose": true,
+"carrier": {
+"kind": "tray",
+"L": 322.6,
+"W": 135.9,
+"T": 7.62,
+"u": 15,
+"uh": 1.6,
+"rows": 6,
+"cols": 14,
+"px": 21.5,
+"py": 20.5,
+"n": 84
+},
+"units": 84,
+"lane": {
+"t_unit": 0.3243,
+"t_text": 0.3192,
+"t_dmc": 0.0,
+"npos": 2,
+"t_step": 0.878,
+"T_lane": 36.1888
+},
+"ph": {
+"Load": 0.9015,
+"Align": 2.2778,
+"Mark P1": 13.6521,
+"Step": 0.878,
+"Mark P2": 13.6521,
+"AOI": 2.9165,
+"Unload": 0.6875,
+"Return": 1.2233
+},
+"n1": 42,
+"n2": 42,
+"mk_off": 0.02,
+"al": {
+"run": 0.4549,
+"scan": 1.0815,
+"p1": 0.6068
+},
+"ao": {
+"run": 0.3546,
+"win": 1.8817,
+"exit": 0.6402
+},
+"steps": [
+[
+"Load",
+"Inlet picker Z down to place height, soft touch last 3 mm",
+0.3718,
+"ED",
+"S-curve 27 mm at 0.25 m/s, 4.0 m/s2 + soft touch 0.15 s",
+1,
+"Inlet picker"
+],
+[
+"Load",
+"Carrier set on datum pins; gripper fingers open + confirm",
+0.12,
+"ED",
+"CT.GRIP",
+1,
+"Inlet picker"
+],
+[
+"Load",
+"Picker Z up to clearance (lane free to move)",
+0.1837,
+"ED",
+"12 mm + switch confirm",
+1,
+"Inlet picker"
+],
+[
+"Load",
+"Datum pushers register carrier to datum B and X stop + confirm",
+0.107,
+"ED",
+"valve + cylinder + switch",
+1,
+"Lane"
+],
+[
+"Load",
+"Carrier end clamps close + confirm",
+0.107,
+"ED",
+"valve + cylinder + switch",
+1,
+"Lane"
+],
+[
+"Load",
+"Loaded handshake to lane controller",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"Align",
+"Run-in from load position to scan start",
+0.4549,
+"ED",
+"89 mm, ramp to 400 mm/s (encoder-triggered lines)",
+1,
+"Lane"
+],
+[
+"Align",
+"Line-scan + 3D-profile acquisition window",
+1.0815,
+"ED",
+"L + 90 mm stagger + 2 x 10 mm at 400 mm/s",
+1,
+"Lane"
+],
+[
+"Align",
+"Decelerate and move to field 1 (P1)",
+0.6068,
+"ED",
+"112 mm from scan speed, a = 1.0 m/s2",
+1,
+"Lane"
+],
+[
+"Align",
+"Settle to +/-2 um at P1",
+0.08,
+"PS",
+"CT.X_SET_F",
+1,
+"Lane"
+],
+[
+"Align",
+"Alignment processing (overlapped with move and settle)",
+0.388,
+"AS",
+"0.22 s + 84 units x 2.0 ms",
+0,
+"Vision PC"
+],
+[
+"Align",
+"Wait for alignment result beyond move and settle",
+0.0,
+"ED",
+"processing - (move + settle)",
+1,
+"Lane"
+],
+[
+"Align",
+"Download corrected field-1 job (unit transforms, serial text)",
+0.0546,
+"AS",
+"0.03 s + 42 x 0.3 ms + handshake",
+1,
+"Lane"
+],
+[
+"Align",
+"Table Z focus correction from 3D map (during the move)",
+0.12,
+"ED",
+"Z +/-0.5 mm, overlapped",
+0,
+"Lane"
+],
+[
+"Mark P1",
+"Field start: correction table, height map, first jump",
+0.015,
+"AS",
+"CT.FIELD_OH",
+1,
+"Lane"
+],
+[
+"Mark P1",
+"Laser start latency incl. first-pulse suppression",
+0.005,
+"PS",
+"CT.LSR_LAT",
+1,
+"Lane"
+],
+[
+"Mark P1",
+"Mark 42 units x 324.3 ms",
+13.6201,
+"AS",
+"text 319.2 + code 0.0 + unit jump 5.09 ms",
+1,
+"Lane"
+],
+[
+"Mark P1",
+"Field done handshake",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"Step",
+"Step to field 2 (P2)",
+0.798,
+"ED",
+"133 mm at 0.5 m/s, 1.0 m/s2",
+1,
+"Lane"
+],
+[
+"Step",
+"Settle to +/-2 um at P2",
+0.08,
+"PS",
+"CT.X_SET_F",
+1,
+"Lane"
+],
+[
+"Step",
+"Download field-2 job (double-buffered, during the step)",
+0.0426,
+"AS",
+"overlapped",
+0,
+"Lane"
+],
+[
+"Mark P2",
+"Field start: correction table, height map, first jump",
+0.015,
+"AS",
+"CT.FIELD_OH",
+1,
+"Lane"
+],
+[
+"Mark P2",
+"Laser start latency incl. first-pulse suppression",
+0.005,
+"PS",
+"CT.LSR_LAT",
+1,
+"Lane"
+],
+[
+"Mark P2",
+"Mark 42 units x 324.3 ms",
+13.6201,
+"AS",
+"text 319.2 + code 0.0 + unit jump 5.09 ms",
+1,
+"Lane"
+],
+[
+"Mark P2",
+"Field done handshake",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"AOI",
+"Run-in from P2 to AOI window",
+0.3546,
+"ED",
+"51 mm, ramp to 300 mm/s",
+1,
+"Lane"
+],
+[
+"AOI",
+"AOI fly-by window, 2 cameras, strobed frames",
+1.8817,
+"ED",
+"L + 140 mm stagger + 82 mm FOV + 2 x 10 mm at 300 mm/s",
+1,
+"Lane"
+],
+[
+"AOI",
+"Exit move to unload position",
+0.6402,
+"ED",
+"118 mm from fly-by speed",
+1,
+"Lane"
+],
+[
+"AOI",
+"Settle to +/-20 um at unload",
+0.04,
+"PS",
+"CT.X_SET_C",
+1,
+"Lane"
+],
+[
+"AOI",
+"AOI OCR/OCV + code grading (background, result before output)",
+0.604,
+"AS",
+"0.10 s + 84 x 6.0 ms",
+0,
+"Vision PC"
+],
+[
+"Unload",
+"Outlet picker Z down to pick height, with unclamp in parallel",
+0.3718,
+"ED",
+"max(picker down 0.37 s, unclamp 0.11 s)",
+1,
+"Outlet picker"
+],
+[
+"Unload",
+"Gripper fingers close under carrier edge + confirm",
+0.12,
+"ED",
+"CT.GRIP",
+1,
+"Outlet picker"
+],
+[
+"Unload",
+"Picker Z up to clearance (lane free to return)",
+0.1837,
+"ED",
+"12 mm + confirm",
+1,
+"Outlet picker"
+],
+[
+"Unload",
+"Unloaded handshake",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"Return",
+"Return to load position (empty table)",
+1.1833,
+"ED",
+"1500 mm at 1.5 m/s, 10.0 m/s2, 300 m/s3",
+1,
+"Lane"
+],
+[
+"Return",
+"Settle to +/-20 um at load",
+0.04,
+"PS",
+"CT.X_SET_C",
+1,
+"Lane"
+]
+],
+"pk": {
+"ty": [
+1.3158,
+1.8133
+],
+"tr": [
+1.2758,
+1.7733
+],
+"pick_rail": 0.7393,
+"place_rail": 0.7393,
+"lane_place": 0.6755,
+"lane_pick": 0.6755,
+"t_zu_rest": 0.2081,
+"t_in": [
+4.2144,
+5.2095
+],
+"t_out": [
+4.2144,
+5.2095
+],
+"t_pk_in": 4.712,
+"t_pk_out": 4.712
+},
+"io": {
+"in": [
+[
+"Lifter up to stack",
+0.45
+],
+[
+"Singulation fingers open",
+0.107
+],
+[
+"Lifter down one tray pitch",
+0.2
+],
+[
+"Singulation fingers close",
+0.107
+],
+[
+"Lifter down to rail",
+0.45
+]
+],
+"out": [
+[
+"Lifter up into stack",
+0.45
+],
+[
+"Stack fingers open",
+0.107
+],
+[
+"Stack fingers close",
+0.107
+],
+[
+"Lifter down",
+0.45
+]
+],
+"flip": [],
+"rail": [
+[
+"Rail transport to inlet vision stop",
+2.15
+],
+[
+"Inlet vision: orientation + carrier ID",
+0.25
+],
+[
+"Stopper release + restart",
+0.1
+],
+[
+"Rail transport to pick position + stopper",
+1.15
+]
+],
+"t_in": 1.314,
+"t_out": 1.114,
+"t_flip": 0.0,
+"t_rail_in": 3.65
+},
+"shared": {
+"t_pk": 4.712,
+"t_pk_in": 4.712,
+"t_pk_out": 4.712,
+"t_al_res": 1.9315,
+"t_aoi_res": 2.7317,
+"t_io": 1.314,
+"t_vpc": 0.992
+},
+"rates": {
+"Lanes (2)": 0.0553,
+"Inlet picker": 0.2122,
+"Outlet picker": 0.2122,
+"Alignment gantry": 0.5177,
+"AOI gantry": 0.3661,
+"I/O module": 0.761,
+"Vision PC (GPU)": 1.0081
+},
+"bottleneck": "Lanes (2)",
+"ty": [
+1.3158,
+1.8133
+],
+"acc": 1.0,
+"uph_th": 16712,
+"uph_su": 15636,
+"uph_oee": 14855,
+"util": 0.7527,
+"chars": 30,
+"P": 0.9356,
+"A": 0.9548,
+"Q": 0.995,
+"oee": 0.8889,
+"uptime": 0.9826,
+"perf": [
+[
+"Alignment re-scans",
+0.0003,
+"0.5 % x 2.46 s / lane cycle"
+],
+[
+"Pick retries",
+0.0,
+"0.1 % x 1.0 s / lane cycle"
+],
+[
+"PC and network timing jitter",
+0.01,
+"allowance"
+],
+[
+"Minor stops and auto-recoveries",
+0.01,
+"< 1 min, not logged as assists"
+],
+[
+"Lot pipeline fill and drain",
+0.044,
+"(lane cycle + inlet rail 3.6 s) per 50-carrier lot"
+]
+],
+"avail": [
+[
+"Magazine or tray-stack replenishment (in + out)",
+0.0,
+"20 carriers per load; swap 20 s + mapping 0.0 s - buffer 36.2 s = 0.0 s lost each side"
+],
+[
+"Assists (MTBA / MTTA)",
+0.0083,
+"MTBA 2.0 h, MTTA 1.0 min"
+],
+[
+"Repairs (MTTR / MTBF target)",
+0.004,
+"MTTR 1.0 h / MTBF 250 h"
+],
+[
+"Scheduled PM",
+0.0051,
+"3.7 h per month"
+],
+[
+"Camera-laser re-calibration (lane by lane)",
+0.0063,
+"3 min every 4 h, other lane runs"
+],
+[
+"Laser power check (lane by lane)",
+0.0021,
+"2 min every 8 h, other lane runs"
+],
+[
+"Recipe changes + first-article check",
+0.0125,
+"2 per shift x (1 min CO-01 + 2 min first article)"
+],
+[
+"Laser warm-up",
+0.0069,
+"10 min per day"
+]
+],
+"qual": [
+[
+"AOI true rejects",
+0.003,
+"process"
+],
+[
+"AOI false rejects",
+0.002,
+"re-inspected offline"
+]
+],
+"legacy": {
+"T_lane": 35.99,
+"uph_th": 16804.67,
+"uph_oee": 14772.69
+},
+"t_car": 18.0944,
+"io_lost": 0.0,
+"io_N": 20.0
+},
+{
+"id": "S4",
+"name": "LGA 12x12, MAP strip",
+"cfg": "S",
+"loose": false,
+"carrier": {
+"kind": "strip",
+"L": 300.0,
+"W": 70.0,
+"T": 0.3,
+"u": 11.6,
+"uh": 0.9,
+"rows": 4,
+"cols": 25,
+"px": 11.9,
+"py": 12.3,
+"n": 100
+},
+"units": 100,
+"lane": {
+"t_unit": 0.3118,
+"t_text": 0.1696,
+"t_dmc": 0.139,
+"npos": 2,
+"t_step": 0.3257,
+"T_lane": 38.6813
+},
+"ph": {
+"Load": 1.0025,
+"Align": 1.7145,
+"Mark P1": 15.6236,
+"Step": 0.3257,
+"Mark P2": 15.6236,
+"AOI": 2.3926,
+"Unload": 0.7755,
+"Return": 1.2233
+},
+"n1": 50,
+"n2": 50,
+"mk_off": 0.02,
+"al": {
+"run": 0.2867,
+"scan": 1.025,
+"p1": 0.2658
+},
+"ao": {
+"run": 0.2785,
+"win": 1.8063,
+"exit": 0.2678
+},
+"steps": [
+[
+"Load",
+"Inlet picker Z down to place height, soft touch last 3 mm",
+0.4905,
+"ED",
+"S-curve 57 mm at 0.25 m/s, 4.0 m/s2 + soft touch 0.15 s",
+1,
+"Inlet picker"
+],
+[
+"Load",
+"Table vacuum on, 4 zones to -60 kPa + confirm",
+0.192,
+"ED",
+"valve + CT.VAC_TBL",
+1,
+"Lane"
+],
+[
+"Load",
+"Pad vacuum off + blow-off release",
+0.06,
+"PS",
+"CT.VAC_REL",
+1,
+"Inlet picker"
+],
+[
+"Load",
+"Picker Z up to clearance (lane free to move)",
+0.141,
+"ED",
+"5 mm + switch confirm",
+1,
+"Inlet picker"
+],
+[
+"Load",
+"Strip edge clamps close + confirm",
+0.107,
+"ED",
+"valve + cylinder + switch",
+1,
+"Lane"
+],
+[
+"Load",
+"Loaded handshake to lane controller",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"Align",
+"Run-in from load position to scan start",
+0.2867,
+"ED",
+"100 mm, ramp to 400 mm/s (encoder-triggered lines)",
+1,
+"Lane"
+],
+[
+"Align",
+"Line-scan + 3D-profile acquisition window",
+1.025,
+"ED",
+"L + 90 mm stagger + 2 x 10 mm at 400 mm/s",
+1,
+"Lane"
+],
+[
+"Align",
+"Decelerate and move to field 1 (P1)",
+0.2658,
+"ED",
+"135 mm from scan speed, a = 10.0 m/s2",
+1,
+"Lane"
+],
+[
+"Align",
+"Settle to +/-2 um at P1",
+0.08,
+"PS",
+"CT.X_SET_F",
+1,
+"Lane"
+],
+[
+"Align",
+"Alignment processing (overlapped with move and settle)",
+0.27,
+"AS",
+"0.22 s + 100 units x 0.5 ms",
+0,
+"Vision PC"
+],
+[
+"Align",
+"Wait for alignment result beyond move and settle",
+0.0,
+"ED",
+"processing - (move + settle)",
+1,
+"Lane"
+],
+[
+"Align",
+"Download corrected field-1 job (unit transforms, serial text)",
+0.057,
+"AS",
+"0.03 s + 50 x 0.3 ms + handshake",
+1,
+"Lane"
+],
+[
+"Align",
+"Table Z focus correction from 3D map (during the move)",
+0.12,
+"ED",
+"Z +/-0.5 mm, overlapped",
+0,
+"Lane"
+],
+[
+"Mark P1",
+"Field start: correction table, height map, first jump",
+0.015,
+"AS",
+"CT.FIELD_OH",
+1,
+"Lane"
+],
+[
+"Mark P1",
+"Laser start latency incl. first-pulse suppression",
+0.005,
+"PS",
+"CT.LSR_LAT",
+1,
+"Lane"
+],
+[
+"Mark P1",
+"Mark 50 units x 311.8 ms",
+15.5916,
+"AS",
+"text 169.6 + code 139.0 + unit jump 3.18 ms",
+1,
+"Lane"
+],
+[
+"Mark P1",
+"Field done handshake",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"Step",
+"Step to field 2 (P2)",
+0.2457,
+"ED",
+"110 mm at 1.5 m/s, 10.0 m/s2",
+1,
+"Lane"
+],
+[
+"Step",
+"Settle to +/-2 um at P2",
+0.08,
+"PS",
+"CT.X_SET_F",
+1,
+"Lane"
+],
+[
+"Step",
+"Download field-2 job (double-buffered, during the step)",
+0.045,
+"AS",
+"overlapped",
+0,
+"Lane"
+],
+[
+"Mark P2",
+"Field start: correction table, height map, first jump",
+0.015,
+"AS",
+"CT.FIELD_OH",
+1,
+"Lane"
+],
+[
+"Mark P2",
+"Laser start latency incl. first-pulse suppression",
+0.005,
+"PS",
+"CT.LSR_LAT",
+1,
+"Lane"
+],
+[
+"Mark P2",
+"Mark 50 units x 311.8 ms",
+15.5916,
+"AS",
+"text 169.6 + code 139.0 + unit jump 3.18 ms",
+1,
+"Lane"
+],
+[
+"Mark P2",
+"Field done handshake",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"AOI",
+"Run-in from P2 to AOI window",
+0.2785,
+"ED",
+"74 mm, ramp to 300 mm/s",
+1,
+"Lane"
+],
+[
+"AOI",
+"AOI fly-by window, 2 cameras, strobed frames",
+1.8063,
+"ED",
+"L + 140 mm stagger + 82 mm FOV + 2 x 10 mm at 300 mm/s",
+1,
+"Lane"
+],
+[
+"AOI",
+"Exit move to unload position",
+0.2678,
+"ED",
+"129 mm from fly-by speed",
+1,
+"Lane"
+],
+[
+"AOI",
+"Settle to +/-20 um at unload",
+0.04,
+"PS",
+"CT.X_SET_C",
+1,
+"Lane"
+],
+[
+"AOI",
+"AOI OCR/OCV + code grading (background, result before output)",
+0.7,
+"AS",
+"0.10 s + 100 x 6.0 ms",
+0,
+"Vision PC"
+],
+[
+"Unload",
+"Outlet picker Z down to pick height, with unclamp in parallel",
+0.4905,
+"ED",
+"max(picker down 0.49 s, unclamp 0.11 s)",
+1,
+"Outlet picker"
+],
+[
+"Unload",
+"Pad vacuum on + confirm",
+0.072,
+"PS",
+"valve + CT.VAC_PAD",
+1,
+"Outlet picker"
+],
+[
+"Unload",
+"Table vacuum off + blow-off release",
+0.06,
+"PS",
+"CT.VAC_REL",
+1,
+"Lane"
+],
+[
+"Unload",
+"Picker Z up to clearance (lane free to return)",
+0.141,
+"ED",
+"5 mm + confirm",
+1,
+"Outlet picker"
+],
+[
+"Unload",
+"Unloaded handshake",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"Return",
+"Return to load position (empty table)",
+1.1833,
+"ED",
+"1500 mm at 1.5 m/s, 10.0 m/s2, 300 m/s3",
+1,
+"Lane"
+],
+[
+"Return",
+"Settle to +/-20 um at load",
+0.04,
+"PS",
+"CT.X_SET_C",
+1,
+"Lane"
+]
+],
+"pk": {
+"ty": [
+0.6958,
+0.8933
+],
+"tr": [
+0.6558,
+0.8533
+],
+"pick_rail": 0.93,
+"place_rail": 0.918,
+"lane_place": 0.6915,
+"lane_pick": 0.7035,
+"t_zu_rest": 0.3475,
+"t_in": [
+3.3205,
+3.7157
+],
+"t_out": [
+3.3205,
+3.7157
+],
+"t_pk_in": 3.5181,
+"t_pk_out": 3.5181
+},
+"io": {
+"in": [
+[
+"Elevator index one slot + settle",
+0.2357
+],
+[
+"Slot sensor confirm",
+0.015
+],
+[
+"Pusher out 200 mm",
+0.8667
+],
+[
+"Pusher return",
+0.8667
+]
+],
+"out": [
+[
+"Inserter push into slot + cushion",
+1.05
+],
+[
+"Inserter return",
+1.0
+],
+[
+"Elevator index one slot + settle",
+0.2357
+],
+[
+"Slot sensor confirm",
+0.015
+]
+],
+"flip": [],
+"rail": [
+[
+"Rail transport to inlet vision stop",
+2.45
+],
+[
+"Inlet vision: orientation + carrier ID",
+0.25
+],
+[
+"Stopper release + restart",
+0.1
+],
+[
+"Rail transport to pick position + stopper",
+1.15
+]
+],
+"t_in": 1.984,
+"t_out": 2.3007,
+"t_flip": 0.0,
+"t_rail_in": 3.95
+},
+"shared": {
+"t_pk": 3.5181,
+"t_pk_in": 3.5181,
+"t_pk_out": 3.5181,
+"t_al_res": 1.875,
+"t_aoi_res": 2.6563,
+"t_io": 2.3007,
+"t_vpc": 0.97
+},
+"rates": {
+"Lanes (2)": 0.0517,
+"Inlet picker": 0.2842,
+"Outlet picker": 0.2842,
+"Alignment gantry": 0.5333,
+"AOI gantry": 0.3765,
+"I/O module": 0.4347,
+"Vision PC (GPU)": 1.0309
+},
+"bottleneck": "Lanes (2)",
+"ty": [
+0.6958,
+0.8933
+],
+"acc": 10.0,
+"uph_th": 18614,
+"uph_su": 17415,
+"uph_oee": 16545,
+"util": 0.8062,
+"chars": 20,
+"P": 0.9356,
+"A": 0.9548,
+"Q": 0.995,
+"oee": 0.8888,
+"uptime": 0.9826,
+"perf": [
+[
+"Alignment re-scans",
+0.0003,
+"0.5 % x 2.35 s / lane cycle"
+],
+[
+"Pick retries",
+0.0,
+"0.1 % x 1.0 s / lane cycle"
+],
+[
+"PC and network timing jitter",
+0.01,
+"allowance"
+],
+[
+"Minor stops and auto-recoveries",
+0.01,
+"< 1 min, not logged as assists"
+],
+[
+"Lot pipeline fill and drain",
+0.0441,
+"(lane cycle + inlet rail 3.9 s) per 50-carrier lot"
+]
+],
+"avail": [
+[
+"Magazine or tray-stack replenishment (in + out)",
+0.0,
+"34 carriers per load; swap 25 s + mapping 5.4 s - buffer 38.7 s = 0.0 s lost each side"
+],
+[
+"Assists (MTBA / MTTA)",
+0.0083,
+"MTBA 2.0 h, MTTA 1.0 min"
+],
+[
+"Repairs (MTTR / MTBF target)",
+0.004,
+"MTTR 1.0 h / MTBF 250 h"
+],
+[
+"Scheduled PM",
+0.0051,
+"3.7 h per month"
+],
+[
+"Camera-laser re-calibration (lane by lane)",
+0.0063,
+"3 min every 4 h, other lane runs"
+],
+[
+"Laser power check (lane by lane)",
+0.0021,
+"2 min every 8 h, other lane runs"
+],
+[
+"Recipe changes + first-article check",
+0.0125,
+"2 per shift x (1 min CO-01 + 2 min first article)"
+],
+[
+"Laser warm-up",
+0.0069,
+"10 min per day"
+]
+],
+"qual": [
+[
+"AOI true rejects",
+0.003,
+"process"
+],
+[
+"AOI false rejects",
+0.002,
+"re-inspected offline"
+]
+],
+"legacy": {
+"T_lane": 38.58,
+"uph_th": 18663.14,
+"uph_oee": 16406.44
+},
+"t_car": 19.3407,
+"io_lost": 0.0,
+"io_N": 34.0
+},
+{
+"id": "S5",
+"name": "QFN 5x5, leadframe strip",
+"cfg": "S",
+"loose": false,
+"carrier": {
+"kind": "strip",
+"L": 250.0,
+"W": 62.0,
+"T": 0.25,
+"u": 5.0,
+"uh": 0.85,
+"rows": 8,
+"cols": 25,
+"px": 9.0,
+"py": 6.4,
+"n": 200
+},
+"units": 200,
+"lane": {
+"t_unit": 0.0531,
+"t_text": 0.0506,
+"t_dmc": 0.0,
+"npos": 2,
+"t_step": 0.2718,
+"T_lane": 18.0845
+},
+"ph": {
+"Load": 1.0025,
+"Align": 1.7057,
+"Mark P1": 5.3462,
+"Step": 0.2718,
+"Mark P2": 5.3462,
+"AOI": 2.4133,
+"Unload": 0.7755,
+"Return": 1.2233
+},
+"n1": 100,
+"n2": 100,
+"mk_off": 0.02,
+"al": {
+"run": 0.3492,
+"scan": 0.9,
+"p1": 0.3045
+},
+"ao": {
+"run": 0.4451,
+"win": 1.6397,
+"exit": 0.2885
+},
+"steps": [
+[
+"Load",
+"Inlet picker Z down to place height, soft touch last 3 mm",
+0.4905,
+"ED",
+"S-curve 57 mm at 0.25 m/s, 4.0 m/s2 + soft touch 0.15 s",
+1,
+"Inlet picker"
+],
+[
+"Load",
+"Table vacuum on, 4 zones to -60 kPa + confirm",
+0.192,
+"ED",
+"valve + CT.VAC_TBL",
+1,
+"Lane"
+],
+[
+"Load",
+"Pad vacuum off + blow-off release",
+0.06,
+"PS",
+"CT.VAC_REL",
+1,
+"Inlet picker"
+],
+[
+"Load",
+"Picker Z up to clearance (lane free to move)",
+0.141,
+"ED",
+"5 mm + switch confirm",
+1,
+"Inlet picker"
+],
+[
+"Load",
+"Strip edge clamps close + confirm",
+0.107,
+"ED",
+"valve + cylinder + switch",
+1,
+"Lane"
+],
+[
+"Load",
+"Loaded handshake to lane controller",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"Align",
+"Run-in from load position to scan start",
+0.3492,
+"ED",
+"125 mm, ramp to 400 mm/s (encoder-triggered lines)",
+1,
+"Lane"
+],
+[
+"Align",
+"Line-scan + 3D-profile acquisition window",
+0.9,
+"ED",
+"L + 90 mm stagger + 2 x 10 mm at 400 mm/s",
+1,
+"Lane"
+],
+[
+"Align",
+"Decelerate and move to field 1 (P1)",
+0.3045,
+"ED",
+"185 mm from scan speed, a = 10.0 m/s2",
+1,
+"Lane"
+],
+[
+"Align",
+"Settle to +/-2 um at P1",
+0.08,
+"PS",
+"CT.X_SET_F",
+1,
+"Lane"
+],
+[
+"Align",
+"Alignment processing (overlapped with move and settle)",
+0.32,
+"AS",
+"0.22 s + 200 units x 0.5 ms",
+0,
+"Vision PC"
+],
+[
+"Align",
+"Wait for alignment result beyond move and settle",
+0.0,
+"ED",
+"processing - (move + settle)",
+1,
+"Lane"
+],
+[
+"Align",
+"Download corrected field-1 job (unit transforms, serial text)",
+0.072,
+"AS",
+"0.03 s + 100 x 0.3 ms + handshake",
+1,
+"Lane"
+],
+[
+"Align",
+"Table Z focus correction from 3D map (during the move)",
+0.12,
+"ED",
+"Z +/-0.5 mm, overlapped",
+0,
+"Lane"
+],
+[
+"Mark P1",
+"Field start: correction table, height map, first jump",
+0.015,
+"AS",
+"CT.FIELD_OH",
+1,
+"Lane"
+],
+[
+"Mark P1",
+"Laser start latency incl. first-pulse suppression",
+0.005,
+"PS",
+"CT.LSR_LAT",
+1,
+"Lane"
+],
+[
+"Mark P1",
+"Mark 100 units x 53.1 ms",
+5.3142,
+"AS",
+"text 50.6 + code 0.0 + unit jump 2.58 ms",
+1,
+"Lane"
+],
+[
+"Mark P1",
+"Field done handshake",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"Step",
+"Step to field 2 (P2)",
+0.1918,
+"ED",
+"60 mm at 1.5 m/s, 10.0 m/s2",
+1,
+"Lane"
+],
+[
+"Step",
+"Settle to +/-2 um at P2",
+0.08,
+"PS",
+"CT.X_SET_F",
+1,
+"Lane"
+],
+[
+"Step",
+"Download field-2 job (double-buffered, during the step)",
+0.06,
+"AS",
+"overlapped",
+0,
+"Lane"
+],
+[
+"Mark P2",
+"Field start: correction table, height map, first jump",
+0.015,
+"AS",
+"CT.FIELD_OH",
+1,
+"Lane"
+],
+[
+"Mark P2",
+"Laser start latency incl. first-pulse suppression",
+0.005,
+"PS",
+"CT.LSR_LAT",
+1,
+"Lane"
+],
+[
+"Mark P2",
+"Mark 100 units x 53.1 ms",
+5.3142,
+"AS",
+"text 50.6 + code 0.0 + unit jump 2.58 ms",
+1,
+"Lane"
+],
+[
+"Mark P2",
+"Field done handshake",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"AOI",
+"Run-in from P2 to AOI window",
+0.4451,
+"ED",
+"124 mm, ramp to 300 mm/s",
+1,
+"Lane"
+],
+[
+"AOI",
+"AOI fly-by window, 2 cameras, strobed frames",
+1.6397,
+"ED",
+"L + 140 mm stagger + 82 mm FOV + 2 x 10 mm at 300 mm/s",
+1,
+"Lane"
+],
+[
+"AOI",
+"Exit move to unload position",
+0.2885,
+"ED",
+"154 mm from fly-by speed",
+1,
+"Lane"
+],
+[
+"AOI",
+"Settle to +/-20 um at unload",
+0.04,
+"PS",
+"CT.X_SET_C",
+1,
+"Lane"
+],
+[
+"AOI",
+"AOI OCR/OCV + code grading (background, result before output)",
+1.3,
+"AS",
+"0.10 s + 200 x 6.0 ms",
+0,
+"Vision PC"
+],
+[
+"Unload",
+"Outlet picker Z down to pick height, with unclamp in parallel",
+0.4905,
+"ED",
+"max(picker down 0.49 s, unclamp 0.11 s)",
+1,
+"Outlet picker"
+],
+[
+"Unload",
+"Pad vacuum on + confirm",
+0.072,
+"PS",
+"valve + CT.VAC_PAD",
+1,
+"Outlet picker"
+],
+[
+"Unload",
+"Table vacuum off + blow-off release",
+0.06,
+"PS",
+"CT.VAC_REL",
+1,
+"Lane"
+],
+[
+"Unload",
+"Picker Z up to clearance (lane free to return)",
+0.141,
+"ED",
+"5 mm + confirm",
+1,
+"Outlet picker"
+],
+[
+"Unload",
+"Unloaded handshake",
+0.012,
+"ED",
+"CT.HS",
+1,
+"Lane"
+],
+[
+"Return",
+"Return to load position (empty table)",
+1.1833,
+"ED",
+"1500 mm at 1.5 m/s, 10.0 m/s2, 300 m/s3",
+1,
+"Lane"
+],
+[
+"Return",
+"Settle to +/-20 um at load",
+0.04,
+"PS",
+"CT.X_SET_C",
+1,
+"Lane"
+]
+],
+"pk": {
+"ty": [
+0.6958,
+0.8933
+],
+"tr": [
+0.6558,
+0.8533
+],
+"pick_rail": 0.93,
+"place_rail": 0.918,
+"lane_place": 0.6915,
+"lane_pick": 0.7035,
+"t_zu_rest": 0.3475,
+"t_in": [
+3.3205,
+3.7157
+],
+"t_out": [
+3.3205,
+3.7157
+],
+"t_pk_in": 3.5181,
+"t_pk_out": 3.5181
+},
+"io": {
+"in": [
+[
+"Elevator index one slot + settle",
+0.2357
+],
+[
+"Slot sensor confirm",
+0.015
+],
+[
+"Pusher out 200 mm",
+0.8667
+],
+[
+"Pusher return",
+0.8667
+]
+],
+"out": [
+[
+"Inserter push into slot + cushion",
+1.05
+],
+[
+"Inserter return",
+1.0
+],
+[
+"Elevator index one slot + settle",
+0.2357
+],
+[
+"Slot sensor confirm",
+0.015
+]
+],
+"flip": [],
+"rail": [
+[
+"Rail transport to inlet vision stop",
+2.5125
+],
+[
+"Inlet vision: orientation + carrier ID",
+0.25
+],
+[
+"Stopper release + restart",
+0.1
+],
+[
+"Rail transport to pick position + stopper",
+1.15
+]
+],
+"t_in": 1.984,
+"t_out": 2.3007,
+"t_flip": 0.0,
+"t_rail_in": 4.0125
+},
+"shared": {
+"t_pk": 3.5181,
+"t_pk_in": 3.5181,
+"t_pk_out": 3.5181,
+"t_al_res": 1.75,
+"t_aoi_res": 2.4897,
+"t_io": 2.3007,
+"t_vpc": 1.62
+},
+"rates": {
+"Lanes (2)": 0.1106,
+"Inlet picker": 0.2842,
+"Outlet picker": 0.2842,
+"Alignment gantry": 0.5714,
+"AOI gantry": 0.4017,
+"I/O module": 0.4347,
+"Vision PC (GPU)": 0.6173
+},
+"bottleneck": "Lanes (2)",
+"ty": [
+0.6958,
+0.8933
+],
+"acc": 10.0,
+"uph_th": 79626,
+"uph_su": 74091,
+"uph_oee": 64905,
+"util": 0.5877,
+"chars": 8,
+"P": 0.9305,
+"A": 0.8804,
+"Q": 0.995,
+"oee": 0.8151,
+"uptime": 0.9826,
+"perf": [
+[
+"Alignment re-scans",
+0.0006,
+"0.5 % x 2.10 s / lane cycle"
+],
+[
+"Pick retries",
+0.0001,
+"0.1 % x 1.0 s / lane cycle"
+],
+[
+"PC and network timing jitter",
+0.01,
+"allowance"
+],
+[
+"Minor stops and auto-recoveries",
+0.01,
+"< 1 min, not logged as assists"
+],
+[
+"Lot pipeline fill and drain",
+0.0489,
+"(lane cycle + inlet rail 4.0 s) per 50-carrier lot"
+]
+],
+"avail": [
+[
+"Magazine or tray-stack replenishment (in + out)",
+0.0744,
+"34 carriers per load; swap 25 s + mapping 5.4 s - buffer 18.1 s = 12.4 s lost each side"
+],
+[
+"Assists (MTBA / MTTA)",
+0.0083,
+"MTBA 2.0 h, MTTA 1.0 min"
+],
+[
+"Repairs (MTTR / MTBF target)",
+0.004,
+"MTTR 1.0 h / MTBF 250 h"
+],
+[
+"Scheduled PM",
+0.0051,
+"3.7 h per month"
+],
+[
+"Camera-laser re-calibration (lane by lane)",
+0.0063,
+"3 min every 4 h, other lane runs"
+],
+[
+"Laser power check (lane by lane)",
+0.0021,
+"2 min every 8 h, other lane runs"
+],
+[
+"Recipe changes + first-article check",
+0.0125,
+"2 per shift x (1 min CO-01 + 2 min first article)"
+],
+[
+"Laser warm-up",
+0.0069,
+"10 min per day"
+]
+],
+"qual": [
+[
+"AOI true rejects",
+0.003,
+"process"
+],
+[
+"AOI false rejects",
+0.002,
+"re-inspected offline"
+]
+],
+"legacy": {
+"T_lane": 17.79,
+"uph_th": 80951.16,
+"uph_oee": 71162.75
+},
+"t_car": 9.0422,
+"io_lost": 12.3555,
+"io_N": 34.0
+}
+]
+}

@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LMP-2 3D cycle simulation and parts explorer</title>
+<meta name="claude:search" content="Interactive 3D simulation and parts explorer of the TEAL LMP-2 modular semiconductor laser marking machine with two linear-motor lanes and two 532 nm laser heads. The complete CAD model runs its production cycle with strips, JEDEC trays or boats, a live cycle chart and throughput readouts. Servo motors, profiled guides, ball-screw and belt modules, pneumatic cylinders, vacuum pads, grippers, cameras, lenses, laser optics, cable chains and cabinets are modelled as recognisable components. Module tree with search, isolate and exploded view with item balloons, section cut, part envelope dimensions, mass, material, make or buy, supplier family, machine breakdown and parts lists, and the preliminary drawing set. Digital twin style machine walkthrough, 3D BOM viewer or CAD viewer.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the machine's own HMI on an engineer's desk: calm, exact, nothing decorative
+   IDEA: the operator screen and the CAD review in one: live machine on the left, model tree and part sheet on the right
+   PICTURE: the CAD model running its production cycle, large, filling the first screen
+   COLOUR and TYPE: TEAL teal #008080 and greys on white, deep slate at night; 532 nm green only for the beam; Barlow
+   LAYOUT: stage beside the parts panel, toolbars, cycle chart, readouts, machine breakdown */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1315);--ink:light-dark(#1f2428,#e6ebed);--mut:light-dark(#5f676d,#9ba6ac);--line:light-dark(#d5d9dc,#2a3337);--soft:light-dark(#f1f3f4,#151c1f);--teal:#008080;--tdk:light-dark(#005f5f,#5bbab7);--tlt:light-dark(#e1f0ef,#14302f);--st1:light-dark(#f7f9fa,#1d272b);--st2:light-dark(#d6dfe2,#0a0f11)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,Arial,sans-serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
+button,select,input{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}.mut{color:var(--mut)}
+.band{padding:clamp(20px,3vw,40px) max(3vw,16px)}.band h2{font-size:24px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible,tr:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 24px;padding:18px max(3vw,16px) 14px}
+.top h1{font-size:clamp(26px,3.2vw,36px)}
+.top p{margin:4px 0 0;color:var(--mut);font-size:15px;max-width:80ch}
+.top .doc{font-size:13px;color:var(--mut);white-space:nowrap}
+</style>
+<header class="top">
+  <div>
+    <h1>LMP-2 complete machine, running its cycle, part by part</h1>
+    <p id="sub">CAD model Rev A, timed by the cycle-time model.</p>
+  </div>
+  <div class="doc">TEAL Laser &amp; Photonics · TEAL-LMP2 Rev A · preliminary</div>
+</header>
+
+<style>
+.work{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,25vw,390px);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+@media(max-width:1000px){.work{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;height:clamp(420px,68vh,820px);background:radial-gradient(130% 100% at 30% 15%,var(--st1),var(--st2));overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.hud{position:absolute;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.chip{background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);border-radius:999px;padding:3px 11px;font-size:13px;white-space:nowrap}
+.chip b{font-weight:600}.chip i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#9aa1a6;margin-right:6px;vertical-align:1px}
+.chip i.on{background:#22c55e;box-shadow:0 0 6px #22c55e}.chip.t{border-color:var(--teal);color:var(--tdk)}
+.views{position:absolute;left:12px;bottom:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.views button{pointer-events:auto;min-height:36px;padding:4px 12px;border-radius:8px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 90%,transparent);font-size:14px;cursor:pointer}
+.views button[aria-pressed=true]{border-color:var(--teal);color:var(--tdk);font-weight:600}
+.lbls,.balls,.dims{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(-50%,calc(-100% - 6px));font-size:12px;line-height:1.2;padding:2px 7px;border-radius:5px;background:color-mix(in srgb,var(--bg) 90%,transparent);border:1px solid var(--line);white-space:nowrap}
+.lbl::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:var(--lead,6px);background:var(--mut)}
+.bal{position:absolute;transform:translate(-50%,calc(-100% - var(--lead,14px)));min-width:26px;height:26px;padding:0 6px;border-radius:13px;border:1.5px solid var(--teal);background:var(--bg);color:var(--tdk);font:600 12px/23px Barlow,Arial,sans-serif;text-align:center;cursor:pointer;pointer-events:auto;font-variant-numeric:tabular-nums}
+.bal::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:var(--lead,14px);background:var(--teal)}
+.bal[aria-current=true]{background:var(--teal);color:#fff}
+.dl{position:absolute;transform:translate(-50%,-50%);font-size:12px;line-height:1.2;padding:2px 6px;border-radius:4px;background:#006b6b;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+.load{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:color-mix(in srgb,var(--bg) 70%,transparent);font-size:15px}
+.load .pb{width:min(320px,70vw);height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.load .pb i{display:block;height:100%;width:0;background:var(--teal)}
+.hint{position:absolute;right:12px;top:12px;font-size:12px;color:var(--mut);pointer-events:none;text-align:right;max-width:46%}
+@media(max-width:700px){.hint{display:none}}
+.side{display:flex;flex-direction:column;height:clamp(420px,68vh,820px);border-left:1px solid var(--line);background:var(--bg)}
+@media(max-width:1000px){.side{height:auto;border-left:0;border-top:1px solid var(--line)}.pane{max-height:min(72vh,660px)}}
+.tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
+.tabs button{flex:1;min-height:46px;border:0;border-bottom:2px solid transparent;background:transparent;cursor:pointer;font-size:15px;color:var(--mut);padding:0 6px}
+.tabs button[aria-selected=true]{color:var(--tdk);border-bottom-color:var(--teal);font-weight:600}
+.pane{flex:1;overflow:auto;padding:12px 14px 16px;min-height:0}
+.pane[hidden]{display:none}
+.srch{position:sticky;top:-12px;z-index:2;background:var(--bg);padding:12px 0 8px;margin-top:-12px}
+.srch input{width:100%;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:15px}
+.cnt{margin:6px 0 8px;font-size:13px;color:var(--mut)}
+.row2{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;padding:8px 6px;border:0;border-bottom:1px solid var(--line);background:transparent;cursor:pointer;font-size:15px;line-height:1.25}
+.row2:hover{background:var(--soft)}.row2[aria-current=true]{background:var(--tlt)}
+.row2 .code{font:600 15px "Barlow Semi Condensed",Barlow,Arial,sans-serif;color:var(--tdk);min-width:36px}
+.row2 small{display:block;font-size:13px;color:var(--mut);margin-top:2px;overflow-wrap:anywhere}
+.row2 .q{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
+.bn{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:13px;border:1.5px solid var(--teal);color:var(--tdk);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.back{min-height:36px;padding:0 10px;margin:0 0 8px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font-size:14px}
+.back::before{content:"‹ "}
+.mh{font-size:20px;margin:2px 0 0}.mh span{color:var(--tdk)}
+.insp h3{font-size:21px;margin-top:2px}
+.chips2{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip2{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--mut);white-space:nowrap}
+.chip2.t{border-color:var(--teal);color:var(--tdk);background:var(--tlt)}
+.insp dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:12px 0 0;font-size:14.5px}
+.insp dt{color:var(--mut)}.insp dd{margin:0;overflow-wrap:anywhere}
+.dwf{margin:14px 0 0;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;cursor:zoom-in;display:block;width:100%;text-align:left}
+.dwf img{display:block;width:100%;height:auto}
+.dwf span{display:block;padding:6px 10px;font-size:13px;color:var(--mut);background:var(--bg)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.acts button{min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px}
+.acts .pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.dw{display:block;width:100%;text-align:left;padding:0;margin:0 0 12px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg);cursor:zoom-in}
+.dw img{display:block;width:100%;height:auto;background:#fff;border-bottom:1px solid var(--line)}
+.dw span{display:block;padding:7px 10px;font-size:14px}.dw small{display:block;color:var(--mut);font-size:13px}
+</style>
+<div class="work">
+  <section class="stage" id="stage">
+    <canvas id="cv" aria-label="3D model of the LMP-2 machine running its production cycle" tabindex="0"></canvas>
+    <div class="lbls" id="lbls"></div>
+    <div class="dims" id="dims"></div>
+    <div class="balls" id="balls"></div>
+    <div class="hud" id="hud"></div>
+    <div class="hint">Drag to orbit · scroll or pinch to zoom · click a part for its details · double-click to fly to it</div>
+    <div class="views" id="views"></div>
+    <div class="load" id="load"><div>Loading the CAD model</div><div class="pb"><i id="lp"></i></div><div class="num mut" id="lt">Starting</div></div>
+  </section>
+  <aside class="side" aria-label="Parts explorer">
+    <div class="tabs" role="tablist" aria-label="Parts explorer">
+      <button role="tab" id="tb-parts" aria-selected="true" aria-controls="pn-parts">Parts</button>
+      <button role="tab" id="tb-part" aria-selected="false" aria-controls="pn-part">Part details</button>
+      <button role="tab" id="tb-dwg" aria-selected="false" aria-controls="pn-dwg">Drawings</button>
+    </div>
+    <div class="pane" id="pn-parts" role="tabpanel" aria-labelledby="tb-parts">
+      <div class="srch"><input type="search" id="q" placeholder="Search by name, part number, material, supplier" aria-label="Search parts"></div>
+      <div id="plist"></div>
+    </div>
+    <div class="pane insp" id="pn-part" role="tabpanel" aria-labelledby="tb-part" hidden></div>
+    <div class="pane" id="pn-dwg" role="tabpanel" aria-labelledby="tb-dwg" hidden></div>
+  </aside>
+</div>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px max(3vw,16px);border-bottom:1px solid var(--line)}
+.bar .play{min-width:104px;min-height:44px;border-radius:10px;border:0;background:var(--teal);color:#fff;font-weight:600;cursor:pointer}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:42px;min-width:44px;padding:0 11px;border:0;background:transparent;cursor:pointer;font-size:15px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--tlt);color:var(--tdk);font-weight:600}
+.bar select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px;max-width:100%}
+.bar .ghost{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer}
+.tg{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:15px;cursor:pointer;white-space:nowrap}
+.tg input{width:20px;height:20px;accent-color:var(--teal)}
+.grp{display:inline-flex;align-items:center;gap:8px;flex-wrap:nowrap}.lab{font-size:13px;color:var(--mut)}
+.bar2{background:var(--soft)}
+.bar input[type=range]{width:clamp(110px,11vw,170px);accent-color:var(--teal);min-height:32px}
+.bar output{font-size:14px;color:var(--mut);min-width:64px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar .ghost[disabled],.bar input[disabled]{opacity:.45;cursor:default}
+.bar2 select{max-width:min(270px,100%)}
+</style>
+<section class="bar" aria-label="Simulation controls">
+  <button class="play" id="play" aria-pressed="true">Pause</button>
+  <span class="grp"><span class="lab">Speed</span><div class="seg" id="speed" role="group" aria-label="Speed"></div></span>
+  <select id="scen" aria-label="Product scenario"></select>
+  <button class="ghost" id="restart">Restart</button>
+  <span class="grp"><span class="lab">Enclosure</span><div class="seg" id="shell" role="group" aria-label="Enclosure"></div></span>
+  <label class="tg"><input type="checkbox" id="lbl"> Labels</label>
+  <label class="tg"><input type="checkbox" id="lock"> Lane B locked out</label>
+  <label class="tg" id="flipw"><input type="checkbox" id="flip"> Flip before output</label>
+</section>
+<section class="bar bar2" aria-label="Explore controls">
+  <span class="grp"><span class="lab">Module</span><select id="iso" aria-label="Isolate a module"></select></span>
+  <span class="grp"><span class="lab">Explode</span><input type="range" id="exp" min="0" max="100" value="0" aria-label="Explode"><output id="expv">0 %</output></span>
+  <span class="grp"><span class="lab">Section</span><div class="seg" id="sec" role="group" aria-label="Section plane"><button data-a="" aria-pressed="true">Off</button><button data-a="x" aria-pressed="false">X</button><button data-a="y" aria-pressed="false">Y</button><button data-a="z" aria-pressed="false">Z</button></div><input type="range" id="secp" min="0" max="1000" value="500" aria-label="Section position" disabled><output id="secv"></output><button class="ghost" id="secf" disabled>Flip</button></span>
+  <label class="tg"><input type="checkbox" id="dim" checked> Dimensions</label>
+  <button class="ghost" id="unhide" hidden>Show hidden parts</button>
+  <button class="ghost" id="reset">Reset</button>
+</section>
+
+<style>
+.cyc .hd,.brk .hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 20px;margin-bottom:10px}
+.cyc p,.brk .hd p{margin:0;color:var(--mut);font-size:15px}
+.gw{position:relative;height:250px;border:1px solid var(--line);border-radius:10px;background:var(--soft);overflow:hidden}
+.gw canvas{position:absolute;inset:0;width:100%;height:100%;cursor:ew-resize;touch-action:pan-y}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--mut)}
+.key span{display:inline-flex;align-items:center;gap:6px}.key i{width:14px;height:10px;border-radius:2px;display:inline-block}
+</style>
+<section class="band cyc">
+  <div class="hd"><h2>Cycle chart</h2><p>Every bar comes from the cycle-time model. Drag the chart to scrub, or tap to jump.</p></div>
+  <div class="gw"><canvas id="gc" aria-label="Cycle chart of lanes, lasers, pickers and vision gantries"></canvas></div>
+  <div class="key" id="key"></div>
+</section>
+
+<style>
+.ctg{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;margin-top:4px}
+@media(max-width:980px){.ctg{grid-template-columns:minmax(0,1fr)}}
+.ctg h3{font-size:17px;margin:0 0 8px}
+.ctb .hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 20px;margin-bottom:10px}
+.ctb .hd p,.ctb .note{margin:0;color:var(--mut);font-size:14px}.ctb .note{margin-top:8px}
+.tw.ct{max-height:640px}.tw.ct td:first-child{min-width:16ch}
+.tw tr.ph td{background:var(--soft);font-weight:600}
+.tw tr.ov td{color:var(--mut);font-style:italic}
+.tw td.c{font-size:12.5px;color:var(--mut);white-space:nowrap}
+.lt{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,0.55fr) auto;gap:6px 12px;align-items:center;font-size:14px}
+.lt .s{font-weight:600;padding-top:6px;border-top:1px solid var(--line)}
+.lt .s:nth-child(-n+3){border-top:0;padding-top:0}
+.lt .bar{height:8px;border-radius:4px;background:var(--soft);position:relative;overflow:hidden}
+.lt .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--teal);border-radius:4px}
+.lt .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lt .k{color:var(--mut);font-size:12.5px;display:block}
+</style>
+<section class="band ctb" style="padding-top:0">
+  <div class="hd"><h2>How the cycle time is built</h2><p id="ctbp"></p></div>
+  <div class="ctg">
+    <div><h3>Lane cycle, step by step</h3><div class="tw ct"><table id="ctl"></table></div>
+      <p class="note">ED engineering-derived · PS device class pending supplier data · AS assumption for concept, replaced by trials. Steps in italics run in parallel and are not added.</p></div>
+    <div><h3>Loss tree: theoretical to OEE-adjusted output</h3><div class="lt" id="ltree" role="table" aria-label="Loss tree"></div><p class="note" id="ltn"></p>
+      <h3 style="margin-top:22px">Handling, vision and I/O per carrier</h3><div class="tw"><table id="ioT"></table></div></div>
+  </div>
+</section>
+
+<style>
+.ro{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--bg)}
+.card h3{font-size:15px;font-weight:600;color:var(--mut);font-family:Barlow,Arial,sans-serif}
+.big{font-family:"Barlow Semi Condensed",Barlow,Arial,sans-serif;font-size:clamp(32px,4vw,44px);font-weight:600;line-height:1.1;color:var(--tdk)}
+.card p{margin:4px 0 0;font-size:14px;color:var(--mut)}.big small{font-size:.5em;font-weight:500}
+@media(min-width:1100px){.card.wide{grid-column:span 2}}
+.row{display:flex;justify-content:space-between;gap:10px;font-size:15px;margin-top:6px}
+.meter{height:7px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:3px}.meter i{display:block;height:100%;background:var(--teal)}
+</style>
+<section class="band" style="padding-top:0">
+  <h2>Live readouts</h2>
+  <div class="ro" id="ro"></div>
+</section>
+
+<style>
+.tw{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:620px}
+.tw table{width:100%;border-collapse:collapse;font-size:14px}
+.tw th{position:sticky;top:0;z-index:1;background:var(--soft);text-align:left;font-weight:600;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tw td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tw .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tw tbody tr{cursor:pointer}.tw tbody tr:hover{background:var(--soft)}
+.tw tbody tr[aria-current=true]{background:var(--tlt)}
+.tw tfoot td{font-weight:600;background:var(--soft);position:sticky;bottom:0}
+.tw tr.ref td{color:var(--mut)}
+.tw td .bn{min-width:24px;height:24px}
+</style>
+<section class="band brk" style="padding-top:0">
+  <div class="hd"><h2 id="brkh">Machine breakdown</h2><p id="brkp"></p></div>
+  <div class="tw"><table id="brk"></table></div>
+</section>
+
+<style>
+footer{padding:4px max(3vw,16px) 36px;color:var(--mut);font-size:14px;max-width:112ch}
+footer p{margin:0 0 6px}
+.lb{position:fixed;inset:0;z-index:50;background:rgba(9,13,15,.88);display:flex;flex-direction:column}
+.lb[hidden]{display:none}
+.lbh{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;color:#fff}
+.lbh b{flex:1;font-weight:600;min-width:12ch}
+.lbh button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;cursor:pointer}
+.lbb{flex:1;overflow:auto;display:flex;padding:0 14px 14px}
+.lbb img{margin:auto;max-width:100%;max-height:100%;background:#fff;border-radius:4px;cursor:zoom-in}
+.lbb.z img{max-width:none;max-height:none;cursor:zoom-out}
+</style>
+<footer>
+  <p><b>What this is.</b> A kinematic simulation of the CadQuery model (863 parts). Every axis position comes from the CAD and the parameter register. Every duration comes from the factor-level cycle-time model in the engineering calculations (section 9): axis kinematics with jerk limits and settle windows, valve, cylinder, vacuum and gripper response, PLC, vision-PC and laser-controller handshakes, vision acquisition and processing, and the marking model, with performance, availability and quality losses itemised. The same numbers are in the report and the cycle-time workbook. Part numbers, materials, masses, make or buy and supplier families come from the engineering BOM.</p>
+  <p><b>Part detail.</b> <span id="ndet">0</span> bought-out parts (servo motors, profiled guides and blocks, ball-screw and belt modules, cylinders, vacuum pads, grippers, cameras, lenses, laser optics, cable chains, cabinets, pumps, operator devices) are drawn as representative component models to catalogue-class proportions inside their CAD envelopes. They are not supplier CAD: the supplier STEP files replace them at detail design. <span id="nmk">0</span> make parts are shown with machined edge breaks, rounded tube corners and T-slot profiles. The STEP model, masses and BOM are unchanged by this view.</p>
+  <p><b>What it is not.</b> Not a physics, FEA, CFD or PLC simulation, and not a test result. Clearances were checked separately: 0 static interferences and 0 hits in 19 motion-envelope sweeps. Picker Z travel is drawn from the CAD tool height. Front stack and bundle modules stay idle in the slot-magazine flow. Preliminary, Rev A.</p>
+</footer>
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-labelledby="lbt">
+  <div class="lbh"><b id="lbt"></b><button id="lbz">Fit or 100 %</button><button id="lbx">Close</button></div>
+  <div class="lbb" id="lbb"><img id="lbi" alt=""></div>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+{
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const lerp = (a, b, f) => a + (b - a) * f;
+const k1 = v => (v / 1000).toFixed(1) + 'K';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtKg = v => (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(3));
+const fmm = v => (v >= 9.95 ? Math.round(v).toLocaleString('en-US') : v.toFixed(1));
+const lt = $('#lt'), lp = $('#lp');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ------------------------------------------------------------------ load data and model
+async function getText(url, size) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(url + ' returned ' + r.status);
+  const tot = +r.headers.get('Content-Length') || size;
+  const rd = r.body.getReader(), parts = []; let got = 0;
+  for (;;) {
+    const { done, value } = await rd.read(); if (done) break;
+    parts.push(value); got += value.length;
+    lp.style.width = Math.min(100, got / tot * 100) + '%';
+    lt.textContent = (got / 1e6).toFixed(1) + ' of ' + (tot / 1e6).toFixed(1) + ' MB';
+  }
+  return new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+}
+async function gunzip(u8) {
+  if (typeof DecompressionStream === 'function') {
+    try { return await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); } catch (e) { /* use the fallback */ }
+  }
+  const { gunzipSync } = await import('https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js');
+  const out = gunzipSync(u8);
+  return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
+}
+let SIM, PARTS, gltf;
+try {
+  [SIM, PARTS] = await Promise.all([fetch('sim.json').then(r => r.json()), fetch('parts.json').then(r => r.json())]);
+  const mj = JSON.parse(await getText('model.json', 2.5e6));
+  lt.textContent = 'Unpacking the model';
+  const bin = atob(mj.data), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const buf = mj.format === 'glb-gzip-base64' ? await gunzip(u8) : u8.buffer;
+  lt.textContent = 'Building the scene';
+  gltf = await new GLTFLoader().parseAsync(buf, '');
+} catch (e) {
+  $('#load').innerHTML = '<div>The 3D model could not be loaded.</div><div class="mut">' + esc(e.message) + '</div>';
+  throw e;
+}
+const P = SIM.P, A = SIM.A, PR = PARTS.parts, MODN = PARTS.modules;
+const Xload = P['X.LOAD'], Xmark = P['X.MARK'], Xunl = P['X.UNLOAD'], ZPL = P['Z.PL'], VR = 400, FT = P['MOT.FLIP_T'];
+
+// ------------------------------------------------------------------ renderer, camera, lights
+const stage = $('#stage'), cv = $('#cv');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.localClippingEnabled = true;
+const scene = new THREE.Scene();
+{
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.6;
+  pm.dispose();
+}
+const cam = new THREE.PerspectiveCamera(36, 1, 0.05, 80);
+const ctl = new OrbitControls(cam, cv);
+Object.assign(ctl, { enableDamping: true, dampingFactor: 0.09, maxPolarAngle: Math.PI * 0.495, minDistance: 0.12, maxDistance: 18 });
+scene.add(new THREE.HemisphereLight(0xffffff, 0x6f7a80, 0.6));
+const kl = new THREE.DirectionalLight(0xffffff, 1.55); kl.position.set(-3, 6, 5); scene.add(kl);
+const fl = new THREE.DirectionalLight(0xffffff, 0.55); fl.position.set(7, 3, -5); scene.add(fl);
+const M = new THREE.Group(); M.rotation.x = -Math.PI / 2; M.scale.setScalar(0.001); scene.add(M);   // CAD frame: mm, Z up
+const FX = new THREE.Group(); M.add(FX);                                                                 // products, beams, light effects
+const W = (x, y, z) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000);
+const grid = new THREE.GridHelper(14, 56, 0x86939a, 0x86939a);
+grid.material.transparent = true; grid.material.opacity = 0.2; grid.position.set(2.45, 0, -0.85); scene.add(grid);
+{
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), rg = g.createRadialGradient(64, 64, 8, 64, 64, 64);
+  rg.addColorStop(0, 'rgba(0,0,0,.32)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+  s.rotation.x = -Math.PI / 2; s.position.set(2.45, 0.001, -0.85); scene.add(s);
+}
+
+// ------------------------------------------------------------------ explorer state, material registry, section caps
+let iso = null, expF = 0, shellMode = 'Open', sel = null, tw = null, expPlan = new Map(), secMatOn = false;
+const hidden = new Set();
+const sec = { axis: null, f: 0.5, flip: false, c: 0 };
+const secPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+const MATS = new Set();
+const CAP = '#include <dithering_fragment>\n\tif ( ! gl_FrontFacing ) gl_FragColor = vec4( 0.0, 0.47, 0.47, 1.0 );';
+function capPatch(sh) { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', CAP); }
+function applySecMat(m) {
+  m.clippingPlanes = secMatOn ? [secPlane] : null;
+  if (!m.transparent) m.side = secMatOn ? THREE.DoubleSide : THREE.FrontSide;
+  m.needsUpdate = true;
+}
+function regMat(m) {
+  if (MATS.has(m)) return m;
+  MATS.add(m);
+  if (!m.transparent) m.onBeforeCompile = capPatch;       // cut faces of solids show as flat teal when the section is on
+  applySecMat(m);
+  return m;
+}
+const FIN = PARTS.fin;
+function finish(mat) {
+  const c = mat.color; let bd = 9, f0 = null;
+  for (const f of FIN) { const d = Math.abs(c.r - f[0]) + Math.abs(c.g - f[1]) + Math.abs(c.b - f[2]); if (d < bd) { bd = d; f0 = f; } }
+  if (f0 && bd < 0.006) { mat.metalness = f0[3]; mat.roughness = f0[4]; } else { mat.metalness = 0.15; mat.roughness = 0.55; }
+}
+
+// ------------------------------------------------------------------ motion groups and parts
+const G = {};
+const grp = (n, par = M) => { const g = new THREE.Group(); par.add(g); return (G[n] = g); };
+['static', 'shell', 'frame2', 'glass', 'ghost', 'outfit', 'laneA', 'laneB', 'pkInY', 'pkOutY', 'alignY', 'aoiY', 'elevInS', 'elevOutS', 'elevInC', 'elevOutC',
+ 'pushInS', 'pushInC', 'insertS', 'insertC', 'liftIn', 'liftOut', 'radjS', 'radjC', 'flipBase'].forEach(n => grp(n));
+grp('pkInZ', G.pkInY); grp('pkOutZ', G.pkOutY);
+const flipPivot = grp('flipPivot', G.flipBase); flipPivot.position.set(0, A.flipY, A.flipZ);
+grp('flip', flipPivot).position.set(0, -A.flipY, -A.flipZ);
+const AXIS = { static: 'Fixed', shell: 'Enclosure panel', outfit: 'Operator interface or safety device (on enclosure)', frame2: 'Enclosure frame', glass: 'Laser-safe window', ghost: 'Extraction shroud',
+  laneA: 'Lane A X-axis (linear motor)', laneB: 'Lane B X-axis (linear motor)', pkInY: 'Inlet picker Y', pkInZ: 'Inlet picker Z', pkOutY: 'Outlet picker Y',
+  pkOutZ: 'Outlet picker Z', alignY: 'Alignment gantry Y', aoiY: 'AOI gantry Y', elevInS: 'Input magazine elevator Z', elevInC: 'Input magazine elevator Z',
+  elevOutS: 'Output magazine elevator Z', elevOutC: 'Output magazine elevator Z', pushInS: 'Input pusher X', pushInC: 'Input pusher X',
+  insertS: 'Output inserter X and Z', insertC: 'Output inserter X and Z', liftIn: 'Tray lifter Z', liftOut: 'Tray lifter Z',
+  radjS: 'Rail width axis (set by recipe)', radjC: 'Rail width axis (set by recipe)', flip: 'Flip cage rotation', flipBase: 'Flip Y-slide (set per product)' };
+const nodes = [], picks = [], shellM = [], byPart = new Map(), tweaked = new Set(), clones = new Map(), holder = new Map();
+const variant = (m, k, f) => { const key = m.uuid + k; if (!clones.has(key)) { const c = m.clone(); f(c); regMat(c); clones.set(key, c); } return clones.get(key); };
+const glow = {
+  ls: regMat(new THREE.MeshStandardMaterial({ color: 0xdff6f5, emissive: 0x9ff3ef, emissiveIntensity: 0, roughness: 0.3 })),
+  aoi: regMat(new THREE.MeshStandardMaterial({ color: 0xe8eef0, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.3 })),
+  iv: regMat(new THREE.MeshStandardMaterial({ color: 0xe8eef0, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.3 })) };
+gltf.scene.traverse(o => { if (/^p\d{3}$/.test(o.name)) nodes.push(o); });
+for (const o of nodes) {
+  const i = +o.name.slice(1), r = PR[i], g = r[5];
+  if (g === 'hide') { o.removeFromParent(); continue; }
+  const h = new THREE.Group(); h.userData = { pi: i, cfg: r[4], g, m: r[0] };
+  (G[g] || G.static).add(h); h.add(o); holder.set(i, h);
+  o.traverse(m => {
+    if (!m.isMesh) return;
+    m.userData.pi = i;
+    const mat = m.material;
+    if (!tweaked.has(mat)) { tweaked.add(mat); finish(mat); regMat(mat); }
+    let piece = ''; for (let a = m.parent; a && a !== o; a = a.parent) if (/^p\d{3}_\d+/.test(a.name)) { piece = a.name; break; }
+    const lit = !r[15] || /g$/.test(piece);             // only the diffuser of a detailed light glows
+    if (g === 'ghost') m.material = variant(mat, 'g', c => { c.transparent = true; c.opacity = 0.14; c.depthWrite = false; });
+    else if (g === 'glass') m.material = variant(mat, 'w', c => { c.color.set(0xbcd8dc); c.transparent = true; c.opacity = 0.16; c.depthWrite = false; c.metalness = 0; c.roughness = 0.1; });
+    else if (g === 'shell') { m.userData.m0 = mat; m.userData.mt = variant(mat, 't', c => { c.transparent = true; c.opacity = 0.1; c.depthWrite = false; }); shellM.push(m); }
+    if (/^(Tray side guide plate|Tower top frame|Rear guide bracket)/.test(r[2]) || (/magazine \((in|out)\)/.test(r[2]) && !r[15])) m.material = variant(mat, 'g2', c => { c.transparent = true; c.opacity = 0.24; c.depthWrite = false; });
+    if (/magazine \((in|out)\)/.test(r[2]) && r[15]) m.material = variant(mat, 'g3', c => { c.transparent = true; c.opacity = 0.5; c.depthWrite = false; });
+    if (lit && r[2].startsWith('LED line light')) m.material = glow.ls;
+    if (lit && r[2].startsWith('Low-angle ring light')) m.material = glow.aoi;
+    if (lit && r[2].startsWith('Inlet lens + ring light')) m.material = glow.iv;
+    m.userData.base = m.material;
+    picks.push(m);
+    if (!byPart.has(i)) byPart.set(i, []);
+    byPart.get(i).push(m);
+  });
+}
+$('#ndet').textContent = PR.filter(r => r[15] === 1).length; $('#nmk').textContent = PR.filter(r => r[15] === 2).length;
+
+// ------------------------------------------------------------------ carriers (instanced)
+const boxG = new THREE.BoxGeometry(1, 1, 1).translate(0, 0, 0.5);
+const bodyMat = regMat(new THREE.MeshStandardMaterial({ color: 0x2c3034, roughness: 0.75, metalness: 0.05 }));
+const unitMat = regMat(new THREE.MeshStandardMaterial({ color: 0x15181a, roughness: 0.45, metalness: 0.05 }));
+const markTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#d6dcdf'; g.font = '600 31px Arial'; g.fillText('TEAL', 10, 40); g.font = '600 19px Arial'; g.fillText('LMP2 A7', 10, 72); g.fillText('2650KR', 10, 100);
+  for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) if (i === 0 || j === 6 || (i * 5 + j * 3 + i * j) % 3 === 0) g.fillRect(92 + i * 4.5, 14 + j * 4.5, 4, 4);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+})();
+const markMat = regMat(new THREE.MeshBasicMaterial({ map: markTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+const MAXC = 34;
+let bodyIM = null, unitIM = null, markIM = null;
+const BODY = { tray: 0x454c52, boat: 0x9aa3a8, strip: 0x3b5e4c };
+const mF = new THREE.Matrix4(), mT = new THREE.Matrix4(), mS = new THREE.Matrix4(), vP = new THREE.Vector3(), qR = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1), XA = new THREE.Vector3(1, 0, 0);
+
+// laser beams, spots and vision light lines
+const beamMat = new THREE.MeshBasicMaterial({ color: 0x16d94f, transparent: true, opacity: 0.92, depthWrite: false });
+const spotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(240,255,240,1)'); r.addColorStop(0.22, 'rgba(40,235,90,.95)'); r.addColorStop(0.55, 'rgba(20,200,70,.35)'); r.addColorStop(1, 'rgba(0,180,60,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const beams = {}, spots = {};
+for (const L of 'AB') {
+  beams[L] = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 1, 10, 1, true), beamMat); FX.add(beams[L]);
+  spots[L] = new THREE.Sprite(new THREE.SpriteMaterial({ map: spotTex, transparent: true, depthWrite: false }));
+  spots[L].scale.set(18, 18, 1); FX.add(spots[L]);
+}
+const lineMat = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+const lsLine = new THREE.Mesh(boxG, lineMat(0xbff7ff)), pfLine = new THREE.Mesh(boxG, lineMat(0xff3b30));
+const flashG = new THREE.CircleGeometry(1, 28), flashM = lineMat(0xffffff);
+const aoiF = [new THREE.Mesh(flashG, flashM), new THREE.Mesh(flashG, flashM)], ivF = new THREE.Mesh(flashG, flashM);
+[lsLine, pfLine, ivF, ...aoiF].forEach(m => { m.visible = false; FX.add(m); });
+
+// ------------------------------------------------------------------ scenario, layout, timing
+let S, car, cfg, T, PH, PHS, half, P1x, P2x, yRail, LY, lay, IN, OUT, lockB = false, flipOn = false, Rc = 1;
+const JC = new Map();
+function layout(c) {
+  const U = [];
+  for (let ci = 0; ci < c.cols; ci++) for (let ri = 0; ri < c.rows; ri++) U.push({ x: (ci - (c.cols - 1) / 2) * c.px, y: (ri - (c.rows - 1) / 2) * c.py, ci });
+  U.length = c.n;
+  const idx = U.map((u, j) => j).sort((a, b) => U[b].x - U[a].x || U[a].y - U[b].y);
+  const nP = S.n1;
+  const ser = list => {
+    const cols = [...new Set(list.map(j => U[j].ci))].sort((a, b) => b - a), out = [];
+    cols.forEach((col, k) => out.push(...list.filter(j => U[j].ci === col).sort((a, b) => (k % 2 ? -1 : 1) * (U[a].y - U[b].y))));
+    return out;
+  };
+  const o1 = ser(idx.slice(0, nP)), o2 = ser(idx.slice(nP)), rank = new Array(c.n);
+  o1.forEach((j, k) => (rank[j] = [1, k])); o2.forEach((j, k) => (rank[j] = [2, k]));
+  const top = c.T + (c.kind === 'strip' ? c.uh : 0.45);           // units drawn proud of the tray or boat face so they read
+  const unitL = U.map(u => new THREE.Matrix4().compose(new THREE.Vector3(u.x, u.y, top - c.uh), new THREE.Quaternion(), new THREE.Vector3(c.u, c.u, c.uh)));
+  return { U, o1, o2, rank, top, unitL, bodyL: new THREE.Matrix4().makeScale(c.L, c.W, c.T) };
+}
+function trapDur(D, vmax, a) { if (D <= 0) return 0; return D < vmax * vmax / a ? 2 * Math.sqrt(D / a) : D / vmax + vmax / a; }
+function moveFrac(t, dur, D, vmax, a) {
+  if (D <= 0 || dur <= 0) return 1;
+  let ta = vmax / a, vp = vmax, Tn;
+  if (D < vmax * ta) { ta = Math.sqrt(D / a); vp = a * ta; Tn = 2 * ta; } else Tn = D / vmax + ta;
+  const s = clamp(t / dur, 0, 1) * Tn;
+  const x = s < ta ? 0.5 * a * s * s : s < Tn - ta ? 0.5 * a * ta * ta + vp * (s - ta) : D - 0.5 * a * (Tn - s) ** 2;
+  return x / D;
+}
+function laneAt(L, t) {
+  if (L === 'B' && lockB) return { x: Xload, ph: 'Locked out', p: 0, k: null, tp: 0, d: 1 };
+  const off = L === 'B' ? T / 2 : 0, k = Math.floor((t - off) / T), tau = t - off - k * T;
+  let i = 0; while (i < PH.length - 1 && tau >= PHS[PH[i + 1][0]]) i++;
+  const [ph, d] = PH[i], tp = tau - PHS[ph], a = S.acc;
+  let x;
+  if (ph === 'Load') x = Xload;
+  else if (ph === 'Align') {                       // run-in, constant-speed scan window, decelerate to P1, then settle and wait
+    const al = S.al, m = P['CT.SCAN_MARGIN'], xs0 = P['X.LS'] - car.L / 2 - m, xs1 = P['X.PF'] + car.L / 2 + m;
+    if (tp < al.run) { const f = tp / al.run; x = lerp(Xload, xs0, f * f); }
+    else if (tp < al.run + al.scan) x = lerp(xs0, xs1, (tp - al.run) / al.scan);
+    else if (tp < al.run + al.scan + al.p1) { const f = (tp - al.run - al.scan) / al.p1; x = lerp(xs1, P1x, 1 - (1 - f) * (1 - f)); }
+    else x = P1x;
+  }
+  else if (ph === 'Mark P1') x = P1x;
+  else if (ph === 'Step') x = lerp(P1x, P2x, moveFrac(tp, Math.max(0.1, d - 0.08), (P2x - P1x) / 1000, S.loose ? 0.5 : 1.5, a));
+  else if (ph === 'Mark P2') x = P2x;
+  else if (ph === 'AOI') {                         // run-in, strobed fly-by window under both cameras, exit move to unload
+    const ao = S.ao, fov = P['VIS.AOI_FOV'], m = P['CT.SCAN_MARGIN'];
+    const xa0 = P['X.AOI1'] - car.L / 2 - fov / 2 - m, xa1 = P['X.AOI2'] + car.L / 2 + fov / 2 + m;
+    if (tp < ao.run) { const f = tp / ao.run; x = lerp(P2x, xa0, f * f); }
+    else if (tp < ao.run + ao.win) x = lerp(xa0, xa1, (tp - ao.run) / ao.win);
+    else if (tp < ao.run + ao.win + ao.exit) { const f = (tp - ao.run - ao.win) / ao.exit; x = lerp(xa1, Xunl, 1 - (1 - f) * (1 - f)); }
+    else x = Xunl;
+  } else if (ph === 'Unload') x = Xunl;
+  else x = lerp(Xunl, Xload, moveFrac(tp, Math.max(0.1, d - 0.04), (Xunl - Xload) / 1000, 1.5, 10));
+  return { x, ph, p: d > 0 ? tp / d : 1, k, tp, d };
+}
+const carOf = (L, k) => (lockB ? k : 2 * k + (L === 'B' ? 1 : 0));
+function J(n) {
+  let j = JC.get(n); if (j) return j;
+  if (JC.size > 600) JC.clear();
+  const L = lockB ? 'A' : (n & 1 ? 'B' : 'A'), k = lockB ? n : Math.floor(n / 2);
+  const t0 = k * T + (L === 'B' ? T / 2 : 0), pk = S.pk, ty = pk.ty[L === 'A' ? 0 : 1];
+  const tPick = t0 - ty - pk.pick_rail, tArr = tPick - 0.4, tRailD = Math.abs(Xload - IN.xE) / VR + 0.3, tRail0 = tArr - tRailD;
+  const tu = t0 + PHS.Unload, tPlace = tu + pk.lane_pick + pk.t_zu_rest + ty, tOut0 = tPlace + pk.place_rail;
+  j = { n, L, k, t0, ty, tPick, tRail0, tRailD, tFeed0: tRail0 - IN.feed, tu, tPlace, tOut0, tMk: t0 + PHS.AOI };
+  const push = S.io.out.length ? S.io.out[0][1] : 1.0;
+  if (cfg === 'S') { j.tA = tOut0 + Math.abs(OUT.xs - Xunl) / VR + 0.3; j.tI0 = j.tA + 0.35; j.tStore = j.tI0 + push; }
+  else {
+    const XF = P['X.FLIP'], fl = S.io.flip, pre = fl.length ? fl[0][1] + fl[1][1] : 0.2, post = fl.length ? fl[3][1] + fl[4][1] : 0.2;
+    j.tF0 = tOut0 + Math.abs(XF - Xunl) / VR + 0.3; j.tFr0 = j.tF0 + pre; j.tFr1 = j.tFr0 + (flipOn ? FT : 0);
+    j.tF1 = flipOn ? j.tFr1 + post : j.tF0 + 0.15;
+    if (OUT.kind === 'tower') { j.tA = j.tF1 + Math.abs(P['X.TRAYOUT'] - XF) / VR + 0.3; j.tStore = j.tA + S.io.t_out; }
+    else { j.tA = j.tF1 + Math.abs(OUT.xs - XF) / VR + 0.3; j.tI0 = j.tA + 0.35; j.tStore = j.tI0 + push; }
+  }
+  JC.set(n, j); return j;
+}
+function countTo(t, key) {             // carriers n >= 0 whose event `key` has happened by time t
+  let n = Math.max(0, Math.floor(t / (lockB ? T : T / 2)) - 3);
+  while (n > 0 && J(n - 1)[key] > t) n--;
+  while (J(n)[key] <= t) n++;
+  return n;
+}
+const dropProf = f => (f < 0.38 ? sm(f / 0.38) : f < 0.62 ? 1 : sm((1 - f) / 0.38));
+function picker(side, t) {
+  const tool = A.tool[(side === 'in' ? 'Inlet' : 'Outlet') + cfg];
+  const dmax = tool.zb - (cfg === 'C' ? ZPL + 4 : ZPL + car.T + car.uh);
+  const pk = S.pk, kk = Math.floor(t / (lockB ? T : T / 2));
+  let y = yRail, drop = 0;
+  for (let n = Math.max(0, kk - 3); n <= kk + 3; n++) {
+    const j = J(n), yl = LY[j.L], ki = j.L === 'A' ? 0 : 1, ty = pk.ty[ki], tr = pk.tr[ki];
+    if (side === 'in') {
+      const b = j.tPick + pk.pick_rail, c = j.t0 + pk.lane_place + pk.t_zu_rest;
+      if (t >= j.tPick && t < b) { drop = dmax * dropProf((t - j.tPick) / pk.pick_rail); break; }       // down, grip, up at the rail
+      if (t >= b && t < j.t0) { y = lerp(yRail, yl, sm((t - b) / ty)); break; }                         // transfer to the lane
+      if (t >= j.t0 && t < c) { y = yl; drop = dmax * dropProf((t - j.t0) / (c - j.t0)); break; }         // place: down, vacuum, release, up
+      if (t >= c && t < c + tr) { y = lerp(yl, yRail, sm((t - c) / tr)); break; }                       // empty return
+    } else {
+      const c = j.tu + pk.lane_pick + pk.t_zu_rest;
+      if (t >= j.tu - tr && t < j.tu) { y = lerp(yRail, yl, sm((t - j.tu + tr) / tr)); break; }         // pre-position over the lane
+      if (t >= j.tu && t < c) { y = yl; drop = dmax * dropProf((t - j.tu) / (c - j.tu)); break; }         // pick: down, grip, release table, up
+      if (t >= c && t < j.tPlace) { y = lerp(yl, yRail, sm((t - c) / ty)); break; }                     // transfer to the outlet rail
+      if (t >= j.tPlace && t < j.tOut0) { drop = dmax * dropProf((t - j.tPlace) / pk.place_rail); break; } // place on the rail
+    }
+  }
+  return { y, drop, dmax, tool };
+}
+function gantryY(kind, t) {
+  const ph = kind === 'al' ? PHS.Align : PHS.AOI, kk = Math.floor(t / T), ev = [];
+  for (let k = kk - 1; k <= kk + 1; k++) { ev.push([k * T + ph, 'A']); if (!lockB) ev.push([k * T + T / 2 + ph, 'B']); }
+  ev.sort((a, b) => a[0] - b[0]);
+  let cur = null, prev = null;
+  for (const e of ev) if (e[0] - 0.6 <= t) { prev = cur; cur = e; }
+  if (!cur) return LY.A;
+  if (!prev) return LY[cur[1]];
+  return lerp(LY[prev[1]], LY[cur[1]], sm((t - cur[0] + 0.6) / 0.6));
+}
+const slotZ = (sp, k) => ZPL - (sp.z0 + sp.pitch * k);
+function elevIn(t, sp) {
+  const f = countTo(t, 'tFeed0'); if (f === 0) return slotZ(sp, 0);
+  const kL = (f - 1) % sp.n, tFE = J(f - 1).tFeed0 + IN.feed;
+  return t < tFE ? slotZ(sp, kL) : lerp(slotZ(sp, kL), slotZ(sp, f % sp.n), sm((t - tFE) / 0.4));
+}
+function elevOut(t, sp) {
+  const s = countTo(t, 'tStore'); if (s === 0) return slotZ(sp, 0);
+  const kL = (s - 1) % sp.n, tS = J(s - 1).tStore + 0.15;
+  return t < tS ? slotZ(sp, kL) : lerp(slotZ(sp, kL), slotZ(sp, s % sp.n), sm((t - tS) / 0.4));
+}
+function bladeX(t, j, hold) {
+  const f = (t - j.tFeed0) / IN.feed;
+  if (f <= 0) return A.pushX;
+  if (f < 0.6) return A.pushX + 200 * sm(f / 0.6);
+  return hold ? A.pushX + 200 : f >= 1 ? A.pushX : A.pushX + 200 * sm((1 - f) / 0.4);
+}
+function inserter(t) {             // finger position for the carrier being pushed into the output magazine
+  const s = countTo(t, 'tI0') - 1, idle = { x: A.insertX, dz: 45 }, push = S.io.out.length ? S.io.out[0][1] : 1.0, ret = S.io.out.length > 1 ? S.io.out[1][1] : 0.8;
+  for (const n of [s, s + 1]) {
+    if (n < 0) continue;
+    const j = J(n), xF = OUT.x - car.L / 2 - 5;
+    if (t >= j.tI0 - 0.35 && t < j.tI0) return { x: A.insertX, dz: 45 * (1 - sm((t - j.tI0 + 0.35) / 0.35)) };
+    if (t >= j.tI0 && t < j.tStore) return { x: lerp(A.insertX, xF, sm((t - j.tI0) / push)), dz: 0 };
+    if (t >= j.tStore && t < j.tStore + 0.3) return { x: xF, dz: 45 * sm((t - j.tStore) / 0.3) };
+    if (t >= j.tStore + 0.3 && t < j.tStore + 0.3 + ret) return { x: lerp(xF, A.insertX, sm((t - j.tStore - 0.3) / ret)), dz: 45 };
+  }
+  return idle;
+}
+function cageAngle(t) {
+  if (!flipOn || cfg !== 'C') return 0;
+  let a = Math.PI * countTo(t, 'tFr1');
+  const n = countTo(t, 'tFr0') - 1;
+  if (n >= 0) { const j = J(n); if (t < j.tFr1) a += Math.PI * sm((t - j.tFr0) / FT); }
+  return a;
+}
+function pose(n, t) {               // carrier frame (underside centre) while it is outside the stores
+  const j = J(n);
+  if (t < j.tFeed0 || t >= j.tStore) return null;
+  let x, y = yRail, z = ZPL, rx = 0, st = 'in';
+  if (t < j.tRail0) {
+    if (IN.kind === 'tower') { const u = (t - j.tFeed0) / IN.feed; x = IN.x; z = lerp(A.trayStack.z0, ZPL, sm((u - 0.36) / 0.36)); }
+    else x = Math.max(IN.x, bladeX(t, j, true) + 4 + car.L / 2);
+  } else if (t < j.tPick + 0.62 * S.pk.pick_rail) x = lerp(IN.xE, Xload, sm((t - j.tRail0) / j.tRailD));
+  else if (t < j.t0 + 0.62 * (S.pk.lane_place + S.pk.t_zu_rest)) { const p = picker('in', t); x = Xload; y = p.y; z = ZPL + p.dmax - p.drop; st = 'pick'; }
+  else if (t < j.tu + 0.62 * (S.pk.lane_pick + S.pk.t_zu_rest)) { x = laneAt(j.L, t).x; y = LY[j.L]; st = 'lane'; }
+  else if (t < j.tPlace + 0.62 * S.pk.place_rail) { const p = picker('out', t); x = Xunl; y = p.y; z = ZPL + p.dmax - p.drop; st = 'pick'; }
+  else {
+    st = 'out';
+    const t1 = j.tPlace + 0.62 * S.pk.place_rail;
+    if (cfg === 'S') {
+      if (t < j.tA) x = lerp(Xunl, OUT.xs, sm((t - t1) / (j.tA - t1)));
+      else if (t < j.tI0) x = OUT.xs;
+      else x = Math.max(OUT.xs, inserter(t).x + 5 + car.L / 2);
+    } else {
+      const XF = P['X.FLIP'], AX = 960;
+      if (t < j.tF0) x = lerp(Xunl, XF, sm((t - t1) / (j.tF0 - t1)));
+      else if (t < j.tF1) {
+        x = XF;
+        if (flipOn) {
+          const ph = sm((t - j.tFr0) / FT); rx = Math.PI * ph;
+          y = yRail + (ZPL - AX) * -Math.sin(rx); z = AX + (ZPL - AX) * Math.cos(rx);
+          if (t > j.tFr1) z = lerp(2 * AX - ZPL, ZPL + car.T, sm((t - j.tFr1) / 0.4));
+        }
+      } else {
+        if (flipOn) { rx = Math.PI; z = ZPL + car.T; }
+        if (OUT.kind === 'tower') {
+          const XT = P['X.TRAYOUT'];
+          if (t < j.tA) x = lerp(XF, XT, sm((t - j.tF1) / (j.tA - j.tF1)));
+          else { x = XT; z += sm((t - j.tA - 0.3) / 0.8) * (A.trayStack.z0 - ZPL); }
+        } else {
+          if (t < j.tA) x = lerp(XF, OUT.xs, sm((t - j.tF1) / (j.tA - j.tF1)));
+          else if (t < j.tI0) x = OUT.xs;
+          else x = Math.max(OUT.xs, inserter(t).x + 5 + car.L / 2);
+        }
+      }
+    }
+  }
+  return { x, y, z, rx, st };
+}
+
+function setScenario(id) {
+  S = SIM.scen.find(s => s.id === id); car = S.carrier; cfg = S.cfg; T = S.lane.T_lane;
+  PH = ['Load', 'Align', 'Mark P1', 'Step', 'Mark P2', 'AOI', 'Unload', 'Return'].map(n => [n, S.ph[n]]);
+  PHS = {}; let acc = 0; for (const [n, d] of PH) { PHS[n] = acc; acc += d; }
+  T = acc;
+  half = (car.L - (P['LSR.FIELD'] - 10)) / 2; P1x = Xmark - half; P2x = Xmark + half;
+  yRail = P['Y.RAIL_B'] - car.W / 2;
+  const off = car.kind === 'strip' ? P['TBL.DATUM_OFS'] - car.W / 2 : 0;
+  LY = { A: P['Y.LANE_A'] + off, B: P['Y.LANE_B'] + off };
+  lay = layout(car);
+  const mag = cfg === 'S' ? A.magIn.S : A.magIn.C, magO = cfg === 'S' ? A.magOut.S : A.magOut.C;
+  IN = car.kind === 'tray' ? { kind: 'tower', x: P['X.TRAYIN'], feed: S.io.t_in, xE: P['X.TRAYIN'] }
+    : { kind: 'mag', sp: mag, x: mag.x, feed: S.io.t_in, xE: Math.max(mag.x, A.pushX + 204 + car.L / 2) };
+  OUT = car.kind === 'tray' ? { kind: 'tower', x: P['X.TRAYOUT'] } : { kind: 'mag', sp: magO, x: magO.x, xs: 4336 - car.L / 2 };
+  for (const im of [bodyIM, unitIM, markIM]) if (im) { FX.remove(im); im.dispose(); }
+  bodyMat.color.set(BODY[car.kind]);
+  bodyIM = new THREE.InstancedMesh(boxG, bodyMat, MAXC);
+  unitIM = new THREE.InstancedMesh(boxG, unitMat, MAXC * car.n);
+  markIM = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), markMat, MAXC * car.n);
+  for (const im of [bodyIM, unitIM, markIM]) { im.frustumCulled = false; im.count = 0; FX.add(im); }
+  applyVis();
+  G.radjS.position.y = P['Y.RAIL_B'] - car.W - A.radj.S;
+  G.radjC.position.y = P['Y.RAIL_B'] - car.W - A.radj.C;
+  G.flipBase.position.y = yRail - A.flipY;
+  lsLine.scale.set(3, car.W + 8, 0.6); pfLine.scale.set(2, car.W + 8, 0.6);
+  JC.clear();
+  Rc = (lockB ? 1 : 2) / T;
+  labels(true); ui(0, true);
+}
+
+// ------------------------------------------------------------------ per-frame update
+let ci = 0, ui_ = 0;
+function put(x, y, z, rx, prog) {
+  mF.compose(vP.set(x, y, z), qR.setFromAxisAngle(XA, rx), ONE);
+  bodyIM.setMatrixAt(ci++, mT.multiplyMatrices(mF, lay.bodyL));
+  const mu = car.u * 0.8;
+  for (let j = 0; j < car.n; j++) {
+    unitIM.setMatrixAt(ui_, mT.multiplyMatrices(mF, lay.unitL[j]));
+    const p = typeof prog === 'number' ? prog : prog(j), s = mu * (p > 0 ? 0.35 + 0.65 * p : 0);
+    mS.makeScale(s, s, 1).setPosition(lay.U[j].x, lay.U[j].y, lay.top + 0.04);
+    markIM.setMatrixAt(ui_++, mT.multiplyMatrices(mF, mS));
+  }
+}
+const markProg = (j, t) => {
+  const t1 = j.t0 + PHS['Mark P1'] + S.mk_off, t2 = j.t0 + PHS['Mark P2'] + S.mk_off, tu = S.lane.t_unit;
+  return u => { const r = lay.rank[u]; return clamp((t - (r[0] === 1 ? t1 : t2) - r[1] * tu) / tu, 0, 1); };
+};
+const spans = (x, X) => Math.abs(x - X) < car.L / 2;
+function update(t) {
+  const la = laneAt('A', t), lb = laneAt('B', t);
+  G.laneA.position.x = la.x - A.laneX.A; G.laneB.position.x = lb.x - A.laneX.B;
+  const pi = picker('in', t), po = picker('out', t);
+  G.pkInY.position.y = pi.y - pi.tool.y; G.pkInZ.position.z = -pi.drop;
+  G.pkOutY.position.y = po.y - po.tool.y; G.pkOutZ.position.z = -po.drop;
+  const gA = gantryY('al', t), gO = gantryY('aoi', t);
+  G.alignY.position.y = gA - A.alignY; G.aoiY.position.y = gO - A.aoiY;
+  const inMag = IN.kind === 'mag', outMag = OUT.kind === 'mag';
+  const eIn = inMag ? elevIn(t, IN.sp) : 0, eOut = outMag ? elevOut(t, OUT.sp) : 0;
+  for (const c of 'SC') { G['elevIn' + c].position.z = c === cfg && inMag ? eIn : 0; G['elevOut' + c].position.z = c === cfg && outMag ? eOut : 0; }
+  const fed = countTo(t, 'tFeed0'), stored = countTo(t, 'tStore');
+  const jl = fed > 0 ? J(fed - 1) : null;
+  for (const c of 'SC') G['pushIn' + c].position.x = c === cfg && inMag && jl ? bladeX(t, jl, false) - A.pushX : 0;
+  const ins = outMag ? inserter(t) : { x: A.insertX, dz: 45 };
+  for (const c of 'SC') { G['insert' + c].position.x = c === cfg ? ins.x - A.insertX : 0; G['insert' + c].position.z = c === cfg ? ins.dz : 45; }
+  G.flipPivot.rotation.x = cageAngle(t);
+  // tray lifters
+  let zi = A.liftZ, zo = A.liftZ;
+  if (IN.kind === 'tower' && jl) { const u = (t - jl.tFeed0) / IN.feed; if (u > 0 && u < 1) zi = u < 0.36 ? lerp(A.liftZ, 985, sm(u / 0.36)) : u < 0.72 ? lerp(985, ZPL, sm((u - 0.36) / 0.36)) : lerp(ZPL, A.liftZ, sm((u - 0.72) / 0.28)); }
+  let shiftOut = 0;
+  if (OUT.kind === 'tower') {
+    const jn = J(stored), js = stored > 0 ? J(stored - 1) : null;
+    if (t >= jn.tA && t < jn.tStore) { const f = t - jn.tA; zo = f < 0.3 ? lerp(A.liftZ, ZPL, sm(f / 0.3)) : lerp(ZPL, 985, sm((f - 0.3) / 0.8)); shiftOut = A.trayStack.pitch * sm((f - 0.3) / 0.8); }
+    else if (js && t < js.tStore + 0.5) zo = lerp(985, A.liftZ, sm((t - js.tStore) / 0.5));
+  }
+  G.liftIn.position.z = zi - A.liftZ; G.liftOut.position.z = zo - A.liftZ;
+  // carriers
+  ci = 0; ui_ = 0;
+  const kk = Math.floor(t / (lockB ? T : T / 2));
+  for (let n = Math.max(0, kk - 6); n <= kk + 4; n++) {
+    const p = pose(n, t); if (!p) continue;
+    put(p.x, p.y, p.z, p.rx, p.st === 'in' ? 0 : markProg(J(n), t));
+  }
+  if (IN.kind === 'mag') {
+    const cap = IN.sp.n, kN = fed % cap, feeding = jl && t < jl.tFeed0 + IN.feed;
+    if (!(kN === 0 && feeding && fed > 0)) for (let k = kN; k < cap; k++) put(IN.x, yRail, IN.sp.z0 + IN.sp.pitch * k + eIn, 0, 0);
+  } else {
+    const cap = A.trayStack.n, rem = cap - (fed % cap), sp = A.trayStack.pitch;
+    const off = jl && t < jl.tFeed0 + IN.feed ? sp * (1 - sm((t - jl.tFeed0 - 0.72 * IN.feed) / (0.28 * IN.feed))) : 0;
+    for (let i = 0; i < rem; i++) put(IN.x, yRail, A.trayStack.z0 + off + i * sp, 0, 0);
+  }
+  const flipped = cfg === 'C' && flipOn, fz = flipped ? car.T : 0, frx = flipped ? Math.PI : 0;
+  if (OUT.kind === 'mag') { const m = stored % OUT.sp.n; for (let k = 0; k < m; k++) put(OUT.x, yRail, OUT.sp.z0 + OUT.sp.pitch * k + eOut + fz, frx, 1); }
+  else { const m = stored % A.trayStack.n; for (let i = 0; i < m; i++) put(OUT.x, yRail, A.trayStack.z0 + shiftOut + i * A.trayStack.pitch + fz, frx, 1); }
+  bodyIM.count = ci; unitIM.count = markIM.count = ui_;
+  bodyIM.instanceMatrix.needsUpdate = unitIM.instanceMatrix.needsUpdate = markIM.instanceMatrix.needsUpdate = true;
+  // lasers
+  const tu = S.lane.t_unit, topZ = ZPL + lay.top;
+  for (const [L, ls] of [['A', la], ['B', lb]]) {
+    let on = false;
+    if (ls.k !== null && (ls.ph === 'Mark P1' || ls.ph === 'Mark P2')) {
+      const ord = ls.ph === 'Mark P1' ? lay.o1 : lay.o2, tm = ls.tp - S.mk_off, i = Math.floor(tm / tu);
+      if (tm >= 0 && i < ord.length && carOf(L, ls.k) >= 0) {
+        on = true;
+        const u = lay.U[ord[i]], s = (tm - i * tu) / tu, line = Math.min(2, Math.floor(s * 3)), q = (s * 3) % 1;
+        const tx = ls.x + u.x - 0.35 * car.u + 0.7 * car.u * q, ty = LY[L] + u.y + (1 - line) * 0.25 * car.u;
+        const o = A.lens[L], dx = tx - o.x, dy = ty - o.y, dz = topZ - o.z, len = Math.hypot(dx, dy, dz);
+        beams[L].position.set((o.x + tx) / 2, (o.y + ty) / 2, (o.z + topZ) / 2); beams[L].scale.set(1, len, 1);
+        beams[L].quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx / len, dy / len, dz / len));
+        spots[L].position.set(tx, ty, topZ + 0.5);
+      }
+    }
+    beams[L].visible = spots[L].visible = on; las[L] = on;
+  }
+  // vision lights
+  let lsOn = false, pfOn = false, aoiOn = [false, false], ivOn = false, lsY = 0;
+  for (const [L, ls] of [['A', la], ['B', lb]]) {
+    if (ls.k === null) continue;
+    if (ls.ph === 'Align') { if (spans(ls.x, P['X.LS'])) { lsOn = true; lsY = LY[L]; } if (spans(ls.x, P['X.PF'])) pfOn = true; }
+    if (ls.ph === 'AOI') { if (spans(ls.x, P['X.AOI1'])) aoiOn[0] = true; if (spans(ls.x, P['X.AOI2'])) aoiOn[1] = true; }
+  }
+  for (let n = Math.max(0, kk - 2); n <= kk + 4; n++) { const p = pose(n, t); if (p && p.st === 'in' && Math.abs(p.x - P['X.IV']) < 45 && p.z === ZPL) ivOn = true; }
+  const strobe = (t * 12) % 1 < 0.5;
+  lsLine.visible = lsOn; lsLine.position.set(P['X.LS'] - 1.5, lsY, topZ + 0.15);
+  pfLine.visible = pfOn; pfLine.position.set(P['X.PF'] - 1, lsY, topZ + 0.2);
+  glow.ls.emissiveIntensity = lsOn ? 1.6 : 0;
+  glow.aoi.emissiveIntensity = (aoiOn[0] || aoiOn[1]) && strobe ? 2.2 : 0;
+  glow.iv.emissiveIntensity = ivOn ? 2 : 0;
+  [P['X.AOI1'], P['X.AOI2']].forEach((X, i) => { const m = aoiF[i]; m.visible = aoiOn[i] && strobe; m.position.set(X, gO + (i ? 39 : -39), topZ + 0.3); m.scale.setScalar(48); });
+  ivF.visible = ivOn; ivF.position.set(P['X.IV'], yRail, ZPL + car.T + car.uh + 0.3); ivF.scale.setScalar(40);
+  state = { la, lb, fed, stored, t };
+}
+const las = { A: false, B: false };
+let state = null;
+
+// ------------------------------------------------------------------ labels
+const LBL = [
+  ['M03 Slot magazine in', 'S', 555, 725, 1150], ['M04 Stack loader (idle)', 'S', 960, 280, 1080], ['M05 Bundle loader (idle)', 'S', 1400, 280, 1080],
+  ['M17 Slot magazine out', 'S', 4505, 725, 1150], ['M06 Tray de-stacker', 'C', 960, 692, 1345], ['M07 Boat magazine in', 'C', 517, 680, 1150],
+  ['M15 Flip-over', 'C', 3770, 692, 1150], ['M17 Tray stacker', 'C', 4170, 692, 1345], ['M17 Boat magazine out', 'C', 4542, 680, 1150],
+  ['M08 Inlet rail', '', 1350, 690, 985], ['M09 Inlet picker', '', 1880, 700, 1600], ['M10 Lanes A and B', '', 1980, 1170, 940],
+  ['M11 Line-scan and 3D profiler', '', 2140, 1300, 1790], ['M12 Laser heads A and B', '', 2580, 1150, 1730], ['M14 AOI cameras', '', 2980, 1045, 1640],
+  ['M09 Outlet picker', '', 3380, 1000, 1600]];
+const lblBox = $('#lbls'); let lblEls = [];
+function labels(rebuild) {
+  if (rebuild) {
+    const L = LBL.filter(l => !l[1] || l[1] === cfg);
+    lblBox.innerHTML = L.map(l => '<div class="lbl">' + esc(l[0]) + '</div>').join('');
+    lblEls = [...lblBox.children].map((el, i) => ({ el, l: L[i] }));
+  }
+  if (!$('#lbl').checked || iso !== null || expF > 0) { lblBox.style.display = 'none'; return; }
+  lblBox.style.display = '';
+  const w = stage.clientWidth, h = stage.clientHeight, vis = [];
+  for (const it of lblEls) {
+    const v = W(it.l[2], it.l[3], it.l[4]).project(cam);
+    const on = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+    it.el.style.display = on ? '' : 'none';
+    if (!on) continue;
+    if (!it.w) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; }
+    it.x = (v.x + 1) / 2 * w; it.y = (1 - v.y) / 2 * h; vis.push(it);
+  }
+  vis.sort((a, b) => b.y - a.y);
+  const placed = [];
+  for (const it of vis) {
+    let y = it.y;
+    for (let pass = 0; pass < 8; pass++) {
+      const hit = placed.find(p => Math.abs(p.x - it.x) < (p.w + it.w) / 2 + 4 && Math.abs(p.y - y) < it.h + 3);
+      if (!hit) break;
+      y = hit.y - it.h - 3;
+    }
+    placed.push({ x: it.x, y, w: it.w });
+    it.el.style.left = it.x.toFixed(1) + 'px'; it.el.style.top = y.toFixed(1) + 'px';
+    it.el.style.setProperty('--lead', (it.y - y + 6).toFixed(1) + 'px');
+  }
+}
+
+// ------------------------------------------------------------------ cycle chart
+const gc = $('#gc'), gx = gc.getContext('2d');
+const ROWS = [['Inlet picker', 'In picker'], ['Lane A', 'Lane A'], ['Laser A', 'Laser A'], ['Alignment gantry', 'Align'], ['AOI gantry', 'AOI'],
+  ['Lane B', 'Lane B'], ['Laser B', 'Laser B'], ['Outlet picker', 'Out picker']];
+const COL = { mark: '#008080', move: '#4fa9a7', vis: '#9fd3d1', hand: '#c3cacf', ret: '#e0e4e6' };
+const PCOL = { Load: 'hand', Align: 'vis', 'Mark P1': 'mark', Step: 'move', 'Mark P2': 'mark', AOI: 'vis', Unload: 'hand', Return: 'ret' };
+$('#key').innerHTML = [['mark', 'Laser marking'], ['move', 'Step or transfer'], ['vis', 'Vision scan'], ['hand', 'Load, unload, positioning'], ['ret', 'Return']]
+  .map(([k, n]) => '<span><i style="background:' + COL[k] + '"></i>' + n + '</span>').join('');
+let gw0 = 0, gw1 = 1, glw = 110, cssVar = {};
+const probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe);
+const col = v => { probe.style.color = 'var(' + v + ')'; return getComputedStyle(probe).color; };
+const readVars = () => { cssVar = { ink: col('--ink'), mut: col('--mut'), line: col('--line') }; };
+readVars();
+new MutationObserver(readVars).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readVars);
+function gantt(t) {
+  const dpr = Math.min(devicePixelRatio, 2), w = gc.clientWidth, h = gc.clientHeight;
+  if (gc.width !== Math.round(w * dpr) || gc.height !== Math.round(h * dpr)) { gc.width = Math.round(w * dpr); gc.height = Math.round(h * dpr); }
+  gx.setTransform(dpr, 0, 0, dpr, 0, 0); gx.clearRect(0, 0, w, h);
+  const narrow = w < 520; glw = narrow ? 70 : 118;
+  gw0 = t - 0.3 * T; gw1 = t + 0.95 * T;
+  const X = tt => glw + (tt - gw0) / (gw1 - gw0) * (w - glw - 8), top = 8, rh = (h - top - 26) / ROWS.length;
+  gx.font = (narrow ? 11 : 13) + 'px Barlow, Arial'; gx.textBaseline = 'middle';
+  ROWS.forEach((r, i) => { gx.fillStyle = cssVar.ink; gx.fillText(narrow ? r[1] : r[0], 8, top + rh * (i + 0.5)); });
+  const step = T > 30 ? 10 : 5; gx.strokeStyle = cssVar.line; gx.fillStyle = cssVar.mut; gx.lineWidth = 1;
+  for (let s = Math.ceil(gw0 / step) * step; s < gw1; s += step) { const x = X(s); gx.beginPath(); gx.moveTo(x, top); gx.lineTo(x, h - 20); gx.stroke(); gx.fillText(s.toFixed(0) + ' s', x - 8, h - 9); }
+  const tick = (row, t0) => {                 // sub-step boundaries of the factor-level model inside the lane bar
+    const y = top + rh * row + 3, hh = rh - 6; let acc = t0;
+    gx.strokeStyle = 'rgba(255,255,255,.75)'; gx.lineWidth = 1;
+    for (const st of S.steps) { if (!st[5]) continue; acc += st[2]; const x = X(acc); if (x > glw && x < w - 8 && st[2] > 0) { gx.beginPath(); gx.moveTo(x, y + hh * 0.55); gx.lineTo(x, y + hh); gx.stroke(); } }
+  };
+  const seg = (row, a, b, c, label) => {
+    if (b < gw0 || a > gw1) return;
+    const x0 = Math.max(glw, X(a)), x1 = Math.min(w - 8, X(b)); if (x1 - x0 < 0.5) return;
+    const y = top + rh * row + 3, hh = rh - 6;
+    gx.fillStyle = COL[c]; gx.beginPath(); if (gx.roundRect) gx.roundRect(x0, y, x1 - x0, hh, 3); else gx.rect(x0, y, x1 - x0, hh); gx.fill();
+    if (label && x1 - x0 > gx.measureText(label).width + 10) { gx.fillStyle = c === 'mark' || c === 'move' ? '#fff' : '#1f2428'; gx.fillText(label, x0 + 5, y + hh / 2); }
+  };
+  const kk = Math.floor(t / (lockB ? T : T / 2)), pk = S.pk, tvg = S.shared.t_al_res - S.al.scan, tva = S.shared.t_aoi_res - S.ao.win;
+  for (let n = Math.max(0, kk - 4); n <= kk + 5; n++) {
+    const j = J(n), lr = j.L === 'A' ? 1 : 5, ki = j.L === 'A' ? 0 : 1;
+    let a = j.t0;
+    for (const [nm, d] of PH) {
+      seg(lr, a, a + d, PCOL[nm], nm);
+      if (nm.startsWith('Mark')) seg(lr + 1, a + S.mk_off, a + d - 0.012, 'mark', 'Laser on');
+      a += d;
+    }
+    tick(lr, j.t0);
+    const pl = j.t0 + pk.lane_place + pk.t_zu_rest;
+    seg(0, j.tPick, j.tPick + pk.pick_rail, 'hand'); seg(0, j.tPick + pk.pick_rail, j.t0, 'move', 'Transfer ' + j.L);
+    seg(0, j.t0, pl, 'hand', 'Place'); seg(0, pl, pl + pk.tr[ki], 'ret');
+    const ta = j.t0 + PHS.Align + S.al.run, to = j.t0 + PHS.AOI + S.ao.run;
+    seg(3, ta - tvg, ta, 'hand'); seg(3, ta, ta + S.al.scan, 'vis', 'Scan ' + j.L);
+    seg(4, to - tva, to, 'hand'); seg(4, to, to + S.ao.win, 'vis', 'Scan ' + j.L);
+    const pu = j.tu + pk.lane_pick + pk.t_zu_rest;
+    seg(7, j.tu - pk.tr[ki], j.tu, 'ret'); seg(7, j.tu, pu, 'hand', 'Pick'); seg(7, pu, j.tPlace, 'move', 'Transfer ' + j.L); seg(7, j.tPlace, j.tOut0, 'hand');
+  }
+  if (lockB) { gx.fillStyle = cssVar.mut; gx.fillText('Locked out: degraded mode', glw + 8, top + rh * 5.5); }
+  const xp = X(t); gx.strokeStyle = '#e4572e'; gx.lineWidth = 2; gx.beginPath(); gx.moveTo(xp, top - 4); gx.lineTo(xp, h - 20); gx.stroke();
+}
+let drag = null;
+gc.addEventListener('pointerdown', e => { drag = { x: e.clientX, t: simT, moved: false }; gc.setPointerCapture(e.pointerId); });
+gc.addEventListener('pointermove', e => {
+  if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) drag.moved = true;
+  if (drag.moved) { simT = Math.max(0, drag.t - dx * (gw1 - gw0) / (gc.clientWidth - glw - 8)); }
+});
+gc.addEventListener('pointerup', e => {
+  if (drag && !drag.moved) { const r = gc.getBoundingClientRect(), x = e.clientX - r.left; if (x > glw) simT = Math.max(0, gw0 + (x - glw) / (r.width - glw - 8) * (gw1 - gw0)); }
+  drag = null;
+});
+
+// ------------------------------------------------------------------ readouts
+const unitsDone = t => { let u = countTo(t, 'tMk') * car.n; for (const L of 'AB') { const ls = laneAt(L, t); if (ls.k === null) continue;
+  const tu = S.lane.t_unit, n = S.n1, tm = Math.max(0, ls.tp - S.mk_off);
+  if (ls.ph === 'Mark P1') u += Math.min(n, Math.floor(tm / tu)); else if (ls.ph === 'Step') u += n; else if (ls.ph === 'Mark P2') u += n + Math.min(car.n - n, Math.floor(tm / tu)); } return u; };
+function laneCard(L, ls) {
+  if (ls.k === null) return '<div class="card"><h3>Lane ' + L + '</h3><div class="big">Locked out</div><p>The other lane keeps producing at half rate.</p></div>';
+  const tu = S.lane.t_unit, n = S.n1, tm = Math.max(0, ls.tp - S.mk_off);
+  const m = ls.ph === 'Mark P1' ? Math.floor(tm / tu) : ls.ph === 'Mark P2' ? n + Math.floor(tm / tu) : (ls.ph === 'Step' ? n : PHS[ls.ph] > PHS['Mark P2'] ? car.n : 0);
+  return '<div class="card"><h3>Lane ' + L + ' · cycle ' + (ls.k + 1) + '</h3><div class="big">' + ls.ph + '</div><div class="meter"><i style="width:' + (clamp(ls.p, 0, 1) * 100).toFixed(1) +
+    '%"></i></div><div class="row num"><span>Units marked</span><span>' + Math.min(car.n, m) + ' of ' + car.n + '</span></div><div class="row num"><span>Laser ' + L + '</span><span>' + (las[L] ? 'on' : 'off') + '</span></div></div>';
+}
+
+function exploreChips() {
+  let s = '';
+  if (iso) s += '<span class="chip t">Isolated <b>' + iso + '</b></span>';
+  if (expF > 0) s += '<span class="chip t">Exploded <b>' + Math.round(expF * 100) + ' %</b></span>';
+  if (sec.axis) s += '<span class="chip t">Section <b>' + sec.axis.toUpperCase() + ' ' + Math.round(sec.c).toLocaleString('en-US') + ' mm</b></span>';
+  if (iso || expF > 0) s += '<span class="chip">Products hidden while exploring</span>';
+  const h = document.querySelector('.hint'); if (h) h.style.visibility = s ? 'hidden' : '';  // explore chips take the top row
+  return s;
+}
+function ui(t, force) {
+  if (!state && !force) return;
+  const st = state || { la: laneAt('A', t), lb: laneAt('B', t), stored: 0, t };
+  const done = unitsDone(t), win = Math.min(T, t), sim = win > 1 ? (done - unitsDone(t - win)) * 3600 / win : 0;
+  const model = Rc * car.n * 3600, oee = model * S.P * S.A * S.Q;
+  $('#ro').innerHTML =
+    '<div class="card"><h3>Simulated throughput, last lane cycle</h3><div class="big num">' + k1(sim) + ' <small>UPH</small></div><p>Model: ' + k1(model) + ' theoretical, ' + k1(oee) +
+    ' OEE-adjusted (performance ' + S.P.toFixed(3) + ', availability ' + S.A.toFixed(3) + ', quality ' + S.Q.toFixed(3) + ', itemised below).' + (lockB ? ' Lane B is locked out.' : '') + '</p></div>' +
+    laneCard('A', st.la) + laneCard('B', st.lb) +
+    '<div class="card"><h3>Running totals</h3><div class="big num">' + done.toLocaleString('en-US') + ' <small>units</small></div><div class="row num"><span>Carriers out</span><span>' +
+    st.stored + '</span></div><div class="row num"><span>Simulated time</span><span>' + t.toFixed(1) + ' s</span></div><div class="row num"><span>Lane cycle</span><span>' + T.toFixed(1) +
+    ' s</span></div><div class="row num"><span>Marking per unit</span><span>' + S.lane.t_unit.toFixed(3) + ' s</span></div><div class="row num"><span>Laser-on share of lane cycle</span><span>' + (S.util * 100).toFixed(0) + ' %</span></div></div>' +
+    '';
+  $('#hud').innerHTML = '<span class="chip num">t <b>' + t.toFixed(1) + ' s</b></span><span class="chip"><b>' + S.id + '</b> · LMP-2' + cfg + '</span>' +
+    ['A', 'B'].map(L => { const ls = L === 'A' ? st.la : st.lb; return '<span class="chip"><i class="' + (las[L] ? 'on' : '') + '"></i>Lane ' + L + ' · <b>' + ls.ph + '</b></span>'; }).join('') + exploreChips();
+}
+
+// ------------------------------------------------------------------ explorer: visibility, explode, balloons, section, dimensions
+const cfgOK = r => r[5] !== 'hide' && (r[4] === 'both' || r[4] === cfg);
+const ctr = b => [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2];
+const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+const partShown = i => holder.has(i) && shown(holder.get(i));
+const procHidden = () => iso !== null || expF > 0;
+function applyVis() {
+  for (const [i, h] of holder) { const d = h.userData; h.visible = (d.cfg === 'both' || d.cfg === cfg) && (iso === null || d.m === iso) && !hidden.has(i); }
+  G.shell.visible = G.frame2.visible = G.glass.visible = G.outfit.visible = iso !== null || shellMode !== 'Open';
+  FX.visible = !procHidden();
+  const u = $('#unhide'); u.hidden = hidden.size === 0; u.textContent = 'Show hidden parts (' + hidden.size + ')';
+}
+function modBox(m) {
+  const b = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
+  for (const [i, h] of holder) {
+    if (h.userData.m !== m || !cfgOK(PR[i])) continue;
+    const q = PR[i][10]; for (let k = 0; k < 6; k += 2) { b[k] = Math.min(b[k], q[k]); b[k + 1] = Math.max(b[k + 1], q[k + 1]); }
+  }
+  return b;
+}
+function visBox() {
+  const b = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
+  for (const [i, h] of holder) {
+    if (!shown(h)) continue;
+    const q = PR[i][10], o = h.position;
+    b[0] = Math.min(b[0], q[0] + o.x); b[1] = Math.max(b[1], q[1] + o.x); b[2] = Math.min(b[2], q[2] + o.y);
+    b[3] = Math.max(b[3], q[3] + o.y); b[4] = Math.min(b[4], q[4] + o.z); b[5] = Math.max(b[5], q[5] + o.z);
+  }
+  return b[0] > b[1] ? [0, 4900, 0, 1700, 0, 2300] : b;
+}
+function planExplode() {             // offsets at 100 %: machine level uses the CAD explode vectors, module level spreads the parts
+  expPlan = new Map();
+  if (iso) {
+    const mb = modBox(iso), c = ctr(mb), H = Math.max(240, mb[5] - mb[4]);
+    const lev = i => Math.round(ctr(PR[i][10])[2] / 5) * 5;
+    const ids = [...holder.keys()].filter(i => holder.get(i).userData.m === iso && cfgOK(PR[i]));
+    const zs = [...new Set(ids.map(lev))].sort((a, b) => a - b);
+    for (const i of ids) {
+      const p = ctr(PR[i][10]), rz = zs.length > 1 ? zs.indexOf(lev(i)) / (zs.length - 1) - 0.5 : 0;
+      expPlan.set(i, [(p[0] - c[0]) * 0.7, (p[1] - c[1]) * 0.7, (p[2] - c[2]) * 0.5 + rz * H * 1.1]);
+    }
+  } else for (const i of holder.keys()) expPlan.set(i, PR[i][12]);
+}
+function applyExplode() {
+  for (const [i, h] of holder) { const e = expF > 0 ? expPlan.get(i) : null; if (e) h.position.set(e[0] * expF, e[1] * expF, e[2] * expF); else h.position.set(0, 0, 0); }
+  FX.visible = !procHidden();
+}
+function setExplode(f) {
+  expF = clamp(f, 0, 1); $('#exp').value = Math.round(expF * 100); $('#expv').textContent = Math.round(expF * 100) + ' %';
+  applyExplode(); if (sec.axis) applySection(false); labels(false);
+}
+
+const ballBox = $('#balls'); let balls = [];
+const vB = new THREE.Vector3();
+function itemsOf(m) {
+  const map = new Map();
+  PR.forEach((r, i) => { if (r[0] !== m || !cfgOK(r) || !holder.has(i)) return; let it = map.get(r[3]); if (!it) map.set(r[3], (it = { pi: i, r, qty: 0, list: [] })); it.qty++; it.list.push(i); });
+  return [...map.values()];
+}
+function buildBalloons() {
+  balls = [];
+  if (!iso) { ballBox.innerHTML = ''; return; }
+  const items = itemsOf(iso);
+  ballBox.innerHTML = items.map((it, k) => '<button class="bal" data-pi="' + it.pi + '" data-pn="' + esc(it.r[3]) + '" title="' + esc(it.r[2]) + '" aria-label="Item ' + (k + 1) + ', ' + esc(it.r[2]) + '">' + (k + 1) + '</button>').join('');
+  balls = [...ballBox.children].map((el, k) => ({ el, it: items[k] }));
+  markList();
+}
+function placeBalloons() {
+  if (!balls.length) return;
+  const w = stage.clientWidth, h = stage.clientHeight, vis = [];
+  for (const b of balls) {
+    const i = b.it.list.find(j => partShown(j));
+    if (i === undefined) { b.el.style.display = 'none'; continue; }
+    const q = PR[i][10]; vB.set((q[0] + q[1]) / 2, (q[2] + q[3]) / 2, q[5]); holder.get(i).localToWorld(vB); vB.project(cam);
+    const on = vB.z < 1 && Math.abs(vB.x) < 1.02 && Math.abs(vB.y) < 1.02;
+    b.el.style.display = on ? '' : 'none'; if (!on) continue;
+    if (!b.w) { b.w = b.el.offsetWidth || 26; b.h = b.el.offsetHeight || 26; }
+    b.x = (vB.x + 1) / 2 * w; b.y = (1 - vB.y) / 2 * h; vis.push(b);
+  }
+  vis.sort((a, b) => b.y - a.y);
+  const placed = [];
+  for (const b of vis) {
+    let top = b.y - 14 - b.h;
+    for (let pass = 0; pass < 12; pass++) {
+      const hit = placed.find(p => Math.abs(p.x - b.x) < (p.w + b.w) / 2 + 3 && Math.abs(p.top - top) < b.h + 2);
+      if (!hit) break;
+      top = hit.top - b.h - 2;
+    }
+    placed.push({ x: b.x, top, w: b.w });
+    b.el.style.left = b.x.toFixed(1) + 'px'; b.el.style.top = b.y.toFixed(1) + 'px';
+    b.el.style.setProperty('--lead', (b.y - top - b.h).toFixed(1) + 'px');
+  }
+}
+
+const secGeo = new THREE.BufferGeometry(); secGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3));
+const secLine = new THREE.LineLoop(secGeo, new THREE.LineBasicMaterial({ color: 0x008080, transparent: true, opacity: 0.8 }));
+secLine.visible = false; secLine.frustumCulled = false; M.add(secLine);
+function setSecMats(on) { if (on === secMatOn) return; secMatOn = on; for (const m of MATS) applySecMat(m); }
+function applySection(pickSide) {
+  const on = sec.axis !== null;
+  setSecMats(on); secLine.visible = on;
+  $('#secp').disabled = $('#secf').disabled = !on;
+  if (!on) { $('#secv').textContent = ''; return; }
+  const b = visBox(), k = { x: 0, y: 2, z: 4 }[sec.axis], lo = b[k] - 5, hi = b[k + 1] + 5, c = lo + (hi - lo) * sec.f;
+  if (pickSide) { const p = cam.position, X = p.x * 1000, Y = -p.z * 1000, Z = p.y * 1000; sec.flip = sec.axis === 'x' ? X < c : sec.axis === 'y' ? Y > c : Z < c; }
+  const s = sec.flip ? -1 : 1;                           // the half on the camera side is cut away
+  if (sec.axis === 'x') { secPlane.normal.set(-s, 0, 0); secPlane.constant = s * c / 1000; }
+  else if (sec.axis === 'y') { secPlane.normal.set(0, 0, -s); secPlane.constant = -s * c / 1000; }
+  else { secPlane.normal.set(0, -s, 0); secPlane.constant = s * c / 1000; }
+  sec.c = c;
+  const m = 40, pa = secGeo.attributes.position, x0 = b[0] - m, x1 = b[1] + m, y0 = b[2] - m, y1 = b[3] + m, z0 = b[4] - m, z1 = b[5] + m;
+  const pts = sec.axis === 'x' ? [[c, y0, z0], [c, y1, z0], [c, y1, z1], [c, y0, z1]] : sec.axis === 'y' ? [[x0, c, z0], [x1, c, z0], [x1, c, z1], [x0, c, z1]] : [[x0, y0, c], [x1, y0, c], [x1, y1, c], [x0, y1, c]];
+  pts.forEach((q, j) => pa.setXYZ(j, q[0], q[1], q[2])); pa.needsUpdate = true;
+  $('#secv').textContent = sec.axis.toUpperCase() + ' ' + Math.round(c).toLocaleString('en-US') + ' mm';
+}
+
+const dimBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0x00a3a3, depthTest: false, transparent: true }));
+dimBox.renderOrder = 20;
+const dimEls = $('#dims'); let dimA = null;
+function showDims() {
+  dimBox.removeFromParent(); dimEls.innerHTML = ''; dimA = null;
+  if (sel === null || !$('#dim').checked || !holder.has(sel)) return;
+  const q = PR[sel][10], c = ctr(q), d = [q[1] - q[0], q[3] - q[2], q[5] - q[4]];
+  dimBox.position.set(c[0], c[1], c[2]); dimBox.scale.set(Math.max(d[0], 0.5), Math.max(d[1], 0.5), Math.max(d[2], 0.5));
+  holder.get(sel).add(dimBox);
+  dimA = [[c[0], q[2], q[4], 'X ' + fmm(d[0])], [q[1], c[1], q[4], 'Y ' + fmm(d[1])], [q[1], q[2], c[2], 'Z ' + fmm(d[2])]];
+  dimEls.innerHTML = dimA.map(a => '<div class="dl">' + a[3] + ' mm</div>').join('');
+}
+function placeDims() {
+  if (!dimA) return;
+  const h = holder.get(sel), vis = shown(h), w = stage.clientWidth, hh = stage.clientHeight;
+  [...dimEls.children].forEach((el, k) => {
+    if (!vis) { el.style.display = 'none'; return; }
+    vB.set(dimA[k][0], dimA[k][1], dimA[k][2]); h.localToWorld(vB); vB.project(cam);
+    const on = vB.z < 1 && Math.abs(vB.x) < 1.1 && Math.abs(vB.y) < 1.1;
+    el.style.display = on ? '' : 'none';
+    if (on) { el.style.left = ((vB.x + 1) / 2 * w).toFixed(1) + 'px'; el.style.top = ((1 - vB.y) / 2 * hh).toFixed(1) + 'px'; }
+  });
+}
+
+function flyBox(c, s) {
+  const dist = clamp(s * 3.0 * clamp(1.5 / Math.max(cam.aspect, 0.3), 1, 2.4), 0.22, 12);  // fits the bounding sphere in the vertical FOV
+  const dir = cam.position.clone().sub(ctl.target).normalize();
+  tw = { p0: cam.position.clone(), t0: ctl.target.clone(), p: c.clone().addScaledVector(dir, dist), t: c.clone(), s: performance.now(), d: reduced ? 1 : 850 };
+  document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+}
+function flyTo(pi) {
+  const h = holder.get(pi); if (!h) return;
+  h.updateWorldMatrix(true, false);
+  const q = PR[pi][10], c = h.localToWorld(new THREE.Vector3(...ctr(q)));
+  flyBox(c, Math.max(q[1] - q[0], q[3] - q[2], q[5] - q[4], 30) / 1000);
+}
+function flyModule() { const b = visBox(); flyBox(W(...ctr(b)), Math.hypot(b[1] - b[0], b[3] - b[2], b[5] - b[4]) / 1000 * 0.5); }
+function toStage() { const r = $('.work').getBoundingClientRect(); if (r.bottom < 80 || r.top > innerHeight - 80) $('.work').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); }
+
+// ------------------------------------------------------------------ explorer: modules, parts list, search
+const HAY = PR.map(r => [r[2], r[3], r[0], MODN[r[0]] || '', r[1], r[6], r[7], r[9], r[16]].join(' ').toLowerCase());
+const modsNow = () => Object.keys(MODN).filter(m => PR.some((r, i) => r[0] === m && cfgOK(r) && holder.has(i)));
+function modStats(m) {
+  const st = { n: 0, mass: 0, mk: 0, buy: 0, rep: 0, items: 0 }, pns = new Set();
+  PR.forEach((r, i) => { if (r[0] !== m || !cfgOK(r) || !holder.has(i)) return; st.n++; st.mass += r[11]; pns.add(r[3]); if (r[8] === 'Make') st.mk++; else if (r[8] === 'Buy') st.buy++; if (r[15] === 1) st.rep++; });
+  st.items = pns.size; return st;
+}
+function isoOptions() {
+  $('#iso').innerHTML = '<option value="">Whole machine</option>' + modsNow().map(m => '<option value="' + m + '">' + m + ' · ' + esc(MODN[m]) + '</option>').join('');
+  $('#iso').value = iso || '';
+}
+function isolate(m, fly = true) {
+  iso = m || null; $('#iso').value = iso || '';
+  applyVis(); planExplode(); applyExplode(); buildBalloons();
+  if (sec.axis) applySection(false);
+  renderList(); renderBrk(); labels(true);
+  if (sel !== null && !partShown(sel)) select(null);
+  if (fly) { if (iso) flyModule(); else view('Overview', performance.now()); }
+}
+function itemRow(it, k) {
+  const r = it.r;
+  return '<button class="row2" data-pi="' + it.pi + '" data-pn="' + esc(r[3]) + '">' + (k ? '<span class="bn">' + k + '</span>' : '<span class="code">' + r[0] + '</span>') +
+    '<span class="nm">' + esc(r[2]) + '<small>' + esc(r[3]) + ' · ' + esc(r[8]) + ' · ' + fmtKg(r[11]) + ' kg</small></span><span class="q">×' + it.qty + '</span></button>';
+}
+function renderList() {
+  const q = $('#q').value.trim().toLowerCase();
+  let html;
+  if (q) {
+    const toks = q.split(/\s+/), seen = new Map();
+    PR.forEach((r, i) => { if (!cfgOK(r) || !holder.has(i) || !toks.every(t => HAY[i].includes(t))) return; const it = seen.get(r[3]); if (it) it.qty++; else seen.set(r[3], { pi: i, r, qty: 1 }); });
+    const res = [...seen.values()];
+    html = '<p class="cnt">' + (res.length ? res.length + ' matching part' + (res.length > 1 ? 's' : '') + ' in LMP-2' + cfg + (res.length > 80 ? ', first 80 shown' : '') :
+      'No parts match. Try a part number, a material such as Al6082, or a supplier family.') + '</p>' + res.slice(0, 80).map(it => itemRow(it, 0)).join('');
+  } else if (iso) {
+    const st = modStats(iso);
+    html = '<button class="back" data-back="1">All modules</button><h3 class="mh"><span>' + iso + '</span> ' + esc(MODN[iso]) + '</h3><p class="cnt">' + st.n + ' parts · ' + st.items + ' unique · ' +
+      fmtKg(st.mass) + ' kg. Numbers match the balloons in the 3D view.</p>' + itemsOf(iso).map((it, k) => itemRow(it, k + 1)).join('');
+  } else {
+    const ms = modsNow(), pn = new Set(); let n = 0, mass = 0;
+    for (const m of ms) if (m !== 'P00') { const st = modStats(m); n += st.n; mass += st.mass; }
+    PR.forEach((r, i) => { if (cfgOK(r) && holder.has(i) && r[0] !== 'P00') pn.add(r[3]); });
+    html = '<p class="cnt">LMP-2' + cfg + ' · ' + n + ' parts · ' + pn.size + ' unique · ' + (mass / 1000).toFixed(2) + ' t without products. Pick a module to isolate it.</p>' +
+      ms.map(m => { const st = modStats(m); return '<button class="row2" data-m="' + m + '"><span class="code">' + m + '</span><span class="nm">' + esc(MODN[m]) + '<small>' + st.n + ' parts · ' +
+        st.items + ' unique · ' + fmtKg(st.mass) + ' kg</small></span><span class="q" aria-hidden="true">›</span></button>'; }).join('');
+  }
+  $('#plist').innerHTML = html; markList();
+}
+function markList() {
+  const pn = sel !== null ? PR[sel][3] : null;
+  document.querySelectorAll('#plist [data-pn], #balls [data-pn], #brk tr[data-pn]').forEach(el => el.setAttribute('aria-current', String(el.dataset.pn === pn)));
+}
+
+// ------------------------------------------------------------------ explorer: part details
+const CRIT = { A: 'A · critical', B: 'B · important', C: 'C · standard' };
+const CFGN = { both: 'LMP-2S and LMP-2C', S: 'LMP-2S', C: 'LMP-2C' };
+function renderInsp() {
+  const box = $('#pn-part');
+  if (sel === null) { box.innerHTML = '<p class="mut" style="margin:0">Click a part in the 3D view, or pick one in the Parts list, to see its part number, envelope, mass, material and sourcing.</p>'; return; }
+  const r = PR[sel], q = r[10], d = [q[1] - q[0], q[3] - q[2], q[5] - q[4]];
+  const qty = PR.filter((x, i) => x[3] === r[3] && cfgOK(x) && holder.has(i)).length;
+  const dw = r[14] ? PARTS.dwg.find(x => x.code.endsWith(r[14])) : null;
+  const f = [['Part number', r[3]], ['Module', r[0] + ' · ' + (MODN[r[0]] || '')], ['Sub-assembly', r[1]], ['Description', r[6]], ['Material', r[7] || '–'], ['Category', r[16] || '–'],
+    ['Envelope X × Y × Z', fmm(d[0]) + ' × ' + fmm(d[1]) + ' × ' + fmm(d[2]) + ' mm'], ['Mass (BOM)', fmtKg(r[11]) + ' kg each'], ['Quantity', qty + ' in LMP-2' + cfg],
+    ['Make or buy', r[8]], ['Supplier family', r[9] ? r[9] + ' (candidates, quote required)' : r[8] === 'Make' ? 'TEAL make' : 'To be sourced'],
+    ['Criticality', CRIT[r[13]] || r[13] || '–'], ['Configuration', CFGN[r[4]]], ['Motion', AXIS[r[5]] || 'Fixed'],
+    ['Geometry', r[15] === 1 ? 'Representative component model to catalogue-class proportions inside the engineering envelope; not supplier CAD. The supplier STEP file replaces it at detail design.'
+      : r[15] === 2 ? 'Engineering CAD, CadQuery Rev A, shown with visual edge breaks; the drawing defines the real edge finish.' : 'Engineering CAD, CadQuery Rev A.']];
+  const chips = [[r[8], 1], ['Crit. ' + r[13], r[13] === 'A'], [CFGN[r[4]], 0], [r[15] === 1 ? 'Representative model' : 'Engineering CAD', 0]];
+  box.innerHTML = '<button class="back" data-tab="parts">Parts list</button><h3>' + esc(r[2]) + '</h3><div class="chips2">' +
+    chips.map(c => '<span class="chip2' + (c[1] ? ' t' : '') + '">' + esc(c[0]) + '</span>').join('') + '</div><dl>' +
+    f.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl>' +
+    (dw ? '<button class="dwf" data-dwg="' + dw.code + '"><img src="dwg/' + dw.code + '_t.png" alt="Drawing ' + dw.code + '" width="560" height="396"><span>Drawing ' +
+      dw.code.replace('TEAL-LMP2-', '') + ' · ' + esc(dw.title) + ' · preliminary · open full size</span></button>' : '') +
+    '<div class="acts"><button class="pri" data-act="fly">Fly to</button><button data-act="iso">' + (iso === r[0] ? 'Whole machine' : 'Isolate ' + r[0]) +
+    '</button><button data-act="hide">Hide part</button><button data-act="clear">Clear</button></div>';
+}
+function select(pi, o = {}) {
+  if (sel !== null) for (const m of byPart.get(sel) || []) m.material = m.userData.base;
+  sel = pi;
+  if (pi !== null) for (const m of byPart.get(pi) || []) m.material = variant(m.userData.base, 'h', c => { c.emissive = new THREE.Color(0x00b3b3); c.emissiveIntensity = 0.6; c.transparent = false; c.opacity = 1; c.depthWrite = true; });
+  renderInsp(); showDims(); markList();
+  if (pi !== null && o.tab !== false) setTab('part');
+  if (pi !== null && o.fly) flyTo(pi);
+}
+function setTab(t) {
+  for (const k of ['parts', 'part', 'dwg']) { $('#tb-' + k).setAttribute('aria-selected', String(k === t)); $('#pn-' + k).hidden = k !== t; }
+}
+
+// ------------------------------------------------------------------ explorer: machine breakdown and module parts list
+function renderBrk() {
+  const tb = $('#brk');
+  if (!iso) {
+    $('#brkh').textContent = 'Machine breakdown · LMP-2' + cfg;
+    $('#brkp').textContent = 'Modules from the engineering BOM. Select a row to isolate that module in the 3D view.';
+    const t0 = { n: 0, mass: 0, mk: 0, buy: 0, rep: 0 }, pnAll = new Set();
+    const rows = modsNow().map(m => {
+      const st = modStats(m), ref = m === 'P00';
+      if (!ref) for (const k of Object.keys(t0)) t0[k] += st[k];
+      return '<tr data-m="' + m + '" tabindex="0"' + (ref ? ' class="ref"' : '') + '><td><b>' + m + '</b></td><td>' + esc(MODN[m]) + (ref ? ' · not in totals' : '') + '</td><td class="n">' + st.n +
+        '</td><td class="n">' + st.items + '</td><td class="n">' + st.mass.toFixed(1) + '</td><td class="n">' + st.mk + '</td><td class="n">' + st.buy + '</td><td class="n">' + st.rep + '</td></tr>';
+    }).join('');
+    PR.forEach((r, i) => { if (cfgOK(r) && holder.has(i) && r[0] !== 'P00') pnAll.add(r[3]); });
+    tb.innerHTML = '<thead><tr><th>Module</th><th>Name</th><th class="n">Parts</th><th class="n">Unique</th><th class="n">Mass, kg</th><th class="n">Make</th><th class="n">Buy</th><th class="n">Representative models</th></tr></thead><tbody>' +
+      rows + '</tbody><tfoot><tr><td colspan="2">Machine, LMP-2' + cfg + '</td><td class="n">' + t0.n + '</td><td class="n">' + pnAll.size + '</td><td class="n">' + t0.mass.toFixed(1) +
+      '</td><td class="n">' + t0.mk + '</td><td class="n">' + t0.buy + '</td><td class="n">' + t0.rep + '</td></tr></tfoot>';
+  } else {
+    const st = modStats(iso), items = itemsOf(iso);
+    $('#brkh').textContent = 'Parts list · ' + iso + ' ' + MODN[iso];
+    $('#brkp').textContent = st.n + ' parts, ' + st.items + ' unique, ' + st.mass.toFixed(1) + ' kg. Item numbers match the balloons. Select a row to fly to the part.';
+    tb.innerHTML = '<thead><tr><th>Item</th><th>Part name</th><th>Part number</th><th class="n">Qty</th><th>Material</th><th>Category</th><th class="n">Unit mass, kg</th><th>Make or buy</th><th>Supplier family</th><th>Crit.</th></tr></thead><tbody>' +
+      items.map((it, k) => { const r = it.r; return '<tr data-pi="' + it.pi + '" data-pn="' + esc(r[3]) + '" tabindex="0"><td><span class="bn">' + (k + 1) + '</span></td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) +
+        '</td><td class="n">' + it.qty + '</td><td>' + esc(r[7]) + '</td><td>' + esc(r[16]) + '</td><td class="n">' + fmtKg(r[11]) + '</td><td>' + esc(r[8]) + '</td><td>' +
+        esc(r[9] ? r[9] + ' (quote required)' : r[8] === 'Make' ? 'TEAL make' : '–') + '</td><td>' + esc(r[13]) + '</td></tr>'; }).join('') +
+      '</tbody><tfoot><tr><td colspan="3">Module total</td><td class="n">' + st.n + '</td><td colspan="2"></td><td class="n">' + st.mass.toFixed(1) + '</td><td colspan="3"></td></tr></tfoot>';
+  }
+  markList();
+}
+
+// ------------------------------------------------------------------ cycle-time build-up, loss tree, handling table
+const CLSN = { ED: 'Engineering-derived', PS: 'Pending supplier validation', AS: 'Assumed for concept', PT: 'Proposed target' };
+const fU = v => Math.round(v).toLocaleString('en-US');
+function renderCycle() {
+  const PHN = ['Load', 'Align', 'Mark P1', 'Step', 'Mark P2', 'AOI', 'Unload', 'Return'];
+  let rows = '';
+  for (const p of PHN) {
+    rows += '<tr class="ph"><td>' + p + '</td><td class="n">' + S.ph[p].toFixed(2) + '</td><td colspan="2"></td></tr>';
+    for (const x of S.steps.filter(q => q[0] === p)) {
+      if (!x[5] && x[2] <= 0) continue;
+      rows += '<tr' + (x[5] ? '' : ' class="ov"') + '><td>' + esc(x[1]) + '</td><td class="n">' + (x[5] ? x[2].toFixed(3) : '(' + x[2].toFixed(3) + ')') +
+        '</td><td class="c">' + esc(x[4]) + '</td><td class="c" title="' + (CLSN[x[3]] || '') + '">' + x[3] + '</td></tr>';
+    }
+  }
+  $('#ctl').innerHTML = '<thead><tr><th>Step</th><th class="n">Time, s</th><th>Basis</th><th>Class</th></tr></thead><tbody>' + rows +
+    '</tbody><tfoot><tr><td>Lane cycle</td><td class="n">' + T.toFixed(2) + '</td><td colspan="2">Rev A phase-level model: ' + S.legacy.T_lane.toFixed(2) + ' s</td></tr></tfoot>';
+  const th = Rc * car.n * 3600, items = [];
+  let cur = th;
+  items.push(['s', 'Theoretical, ' + (lockB ? 'lane A only' : 'two lanes') + ', ' + (S.bottleneck.startsWith('Lanes') ? 'lane-bound' : S.bottleneck.toLowerCase() + '-bound'), cur]);
+  const grp = (list, base, label, f) => { for (const [nm, x, b] of list) { const l = base * x; items.push(['l', nm, l, x, b]); cur -= l; } items.push(['s', label + ' ' + (f * 100).toFixed(1) + ' %', cur]); };
+  grp(S.perf, th, 'Sustained: performance', S.P);
+  grp(S.avail, cur, 'Available: availability', S.A);
+  grp(S.qual, cur, 'OEE-adjusted: quality', S.Q);
+  const mx = Math.max(...items.filter(i => i[0] === 'l').map(i => i[3]));
+  $('#ltree').innerHTML = items.map(i => i[0] === 's'
+    ? '<div class="s" role="row">' + esc(i[1]) + '</div><div class="s"></div><div class="s v">' + fU(i[2]) + ' UPH</div>'
+    : '<div role="row">' + esc(i[1]) + '<span class="k">' + esc(i[4]) + '</span></div><div class="bar" aria-hidden="true"><i style="width:' + Math.max(1.5, i[3] / mx * 100).toFixed(1) +
+      '%"></i></div><div class="v">' + (i[2] < 0.5 ? '&lt; 1' : '−' + fU(i[2])) + '<span class="k">' + (i[3] * 100).toFixed(2) + ' %</span></div>').join('');
+  const dual = S.io_lost > 0 ? ' Replenishment assumes one magazine per elevator: a second magazine position on each side would recover about ' +
+    (S.avail[0][1] * 100).toFixed(1) + ' % here.' : '';
+  $('#ltn').textContent = 'OEE ' + (S.oee * 100).toFixed(1) + ' %. Equipment uptime (repairs, assists, PM) ' + (S.uptime * 100).toFixed(2) + ' % against the >= 98 % requirement. Rev A applied a flat 0.93 x 0.95 x 0.995 = 87.9 %: ' +
+    fU(S.legacy.uph_oee * (lockB ? 0.5 : 1)) + ' UPH.' + dual;
+  const pk = S.pk, util = t => ((t * Rc) * 100).toFixed(0) + ' %';
+  const io = [['Inlet ' + (car.kind === 'tray' ? 'tray de-stack' : 'magazine feed'), S.io.in.map(x => x[0].toLowerCase()).join(', '), S.io.t_in],
+    ['Inlet rail, buffered', S.io.rail.map(x => x[0].toLowerCase()).join(', '), S.io.t_rail_in, 1],
+    ['Inlet picker, lane A / B', 'pick at rail ' + pk.pick_rail.toFixed(2) + ' s, transfer ' + pk.ty[0].toFixed(2) + ' / ' + pk.ty[1].toFixed(2) + ' s, place ' + (pk.lane_place + pk.t_zu_rest).toFixed(2) + ' s, return', pk.t_pk_in],
+    ['Outlet picker, lane A / B', 'pre-position, pick ' + (pk.lane_pick + pk.t_zu_rest).toFixed(2) + ' s, transfer, place on rail ' + pk.place_rail.toFixed(2) + ' s', pk.t_pk_out],
+    ['Alignment gantry', 'scan window ' + S.al.scan.toFixed(2) + ' s + move between lanes and settle', S.shared.t_al_res],
+    ['AOI gantry', 'fly-by window ' + S.ao.win.toFixed(2) + ' s + move between lanes and settle', S.shared.t_aoi_res],
+    ['Vision PC (GPU)', 'alignment + AOI processing per carrier', S.shared.t_vpc],
+    ['Output ' + (car.kind === 'tray' ? 'tray stacker' : 'magazine'), S.io.out.map(x => x[0].toLowerCase()).join(', '), S.io.t_out]];
+  if (S.io.flip.length) io.push(['Flip-over', S.io.flip.map(x => x[0].toLowerCase()).join(', '), S.io.t_flip]);
+  $('#ioT').innerHTML = '<thead><tr><th>Station</th><th>Sequence</th><th class="n">s per carrier</th><th class="n">Busy</th></tr></thead><tbody>' +
+    io.map(r => '<tr><td>' + esc(r[0]) + '</td><td class="c" style="white-space:normal">' + esc(r[1]) + '</td><td class="n">' + r[2].toFixed(2) + '</td><td class="n">' + (r[3] ? 'buffered' : util(r[2])) + '</td></tr>').join('') +
+    '</tbody>';
+  $('#ctbp').textContent = S.id + ' · ' + car.n + ' units · marking ' + (S.lane.t_unit * 1000).toFixed(1) + ' ms per unit · lane cycle ' + T.toFixed(2) + ' s · ' +
+    fU(th) + ' UPH theoretical, ' + fU(cur) + ' UPH OEE-adjusted. Class estimates, not measurements.';
+}
+
+// ------------------------------------------------------------------ explorer: drawings
+function renderDwgs() {
+  $('#pn-dwg').innerHTML = '<p class="cnt">Preliminary drawing set, Rev A, generated from the CAD model. The vector PDF and DXF files are in the engineering package.</p>' + PARTS.dwg.map(d => {
+    const short = d.code.replace('TEAL-LMP2-', ''), linked = [...new Set(PR.filter(r => r[14] === short).map(r => r[2]))];
+    return '<button class="dw" data-dwg="' + d.code + '"><img src="dwg/' + d.code + '_t.png" alt="" loading="lazy" width="560" height="396"><span><b>' + short + '</b> · ' + esc(d.title) + ' · ' + d.size +
+      (linked.length ? '<small>Part: ' + esc(linked.join(', ')) + '</small>' : '') + '</span></button>';
+  }).join('');
+}
+const lb = $('#lb'), lbi = $('#lbi'), lbb = $('#lbb'); let lbRet = null;
+function openDwg(code) {
+  const d = PARTS.dwg.find(x => x.code === code); if (!d) return;
+  lbRet = document.activeElement; lbb.classList.remove('z');
+  lbi.src = 'dwg/' + code + '.png'; lbi.alt = 'Drawing ' + code + ', ' + d.title;
+  $('#lbt').textContent = code + ' · ' + d.title + ' · ' + d.size + ' · preliminary, not for manufacture';
+  lb.hidden = false; $('#lbx').focus();
+}
+function closeDwg() { if (lb.hidden) return; lb.hidden = true; lbi.removeAttribute('src'); if (lbRet && lbRet.focus) lbRet.focus(); }
+$('#lbx').addEventListener('click', closeDwg);
+$('#lbz').addEventListener('click', () => lbb.classList.toggle('z'));
+lbi.addEventListener('click', () => lbb.classList.toggle('z'));
+lb.addEventListener('click', e => { if (e.target === lb || e.target === lbb) closeDwg(); });
+
+// ------------------------------------------------------------------ explorer: events
+$('.tabs').addEventListener('click', e => { const b = e.target.closest('[role=tab]'); if (b) setTab(b.id.slice(3)); });
+$('.tabs').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const ks = ['parts', 'part', 'dwg'], cur = ks.findIndex(k => $('#tb-' + k).getAttribute('aria-selected') === 'true'), n = ks[(cur + (e.key === 'ArrowRight' ? 1 : 2)) % 3];
+  setTab(n); $('#tb-' + n).focus();
+});
+$('#plist').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.back) isolate(null); else if (b.dataset.m) isolate(b.dataset.m); else if (b.dataset.pi) select(+b.dataset.pi, { fly: true }); });
+$('#q').addEventListener('input', renderList);
+ballBox.addEventListener('click', e => { const b = e.target.closest('[data-pi]'); if (b) select(+b.dataset.pi); });
+$('#pn-part').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.tab) { setTab(b.dataset.tab); return; }
+  if (b.dataset.dwg) { openDwg(b.dataset.dwg); return; }
+  const a = b.dataset.act; if (!a || sel === null) return;
+  if (a === 'fly') flyTo(sel);
+  else if (a === 'iso') { const m = PR[sel][0]; isolate(iso === m ? null : m); }
+  else if (a === 'hide') { hidden.add(sel); select(null); applyVis(); if (sec.axis) applySection(false); }
+  else if (a === 'clear') select(null);
+});
+$('#pn-dwg').addEventListener('click', e => { const b = e.target.closest('[data-dwg]'); if (b) openDwg(b.dataset.dwg); });
+const brkAct = tr => { toStage(); if (tr.dataset.m) isolate(tr.dataset.m); else if (tr.dataset.pi) select(+tr.dataset.pi, { fly: true }); };
+$('#brk').addEventListener('click', e => { const tr = e.target.closest('tbody tr'); if (tr) brkAct(tr); });
+$('#brk').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const tr = e.target.closest('tbody tr'); if (tr) { e.preventDefault(); brkAct(tr); } });
+$('#iso').addEventListener('change', e => isolate(e.target.value || null));
+$('#exp').addEventListener('input', e => setExplode(e.target.value / 100));
+$('#exp').addEventListener('change', () => { if (iso) flyModule(); });  // re-fit the isolated module once the slider is released
+function setSection(a, pickSide = true) {
+  sec.axis = a || null;
+  [...$('#sec').children].forEach(x => x.setAttribute('aria-pressed', String((x.dataset.a || null) === sec.axis)));
+  applySection(pickSide);
+}
+$('#sec').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSection(b.dataset.a); });
+$('#secp').addEventListener('input', e => { sec.f = e.target.value / 1000; applySection(false); });
+$('#secf').addEventListener('click', () => { sec.flip = !sec.flip; applySection(false); });
+$('#dim').addEventListener('change', showDims);
+$('#unhide').addEventListener('click', () => { hidden.clear(); applyVis(); if (sec.axis) applySection(false); });
+$('#reset').addEventListener('click', () => {
+  hidden.clear(); sec.f = 0.5; $('#secp').value = 500; setSection(null); setExplode(0); isolate(null); select(null);
+});
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
+function pick(e) {
+  const r = cv.getBoundingClientRect();
+  ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ndc, cam);
+  const h = ray.intersectObjects(picks, false).find(h => shown(h.object) && (!sec.axis || secPlane.distanceToPoint(h.point) >= 0));
+  return h ? h.object.userData.pi : null;
+}
+cv.addEventListener('pointerdown', e => (down = [e.clientX, e.clientY]));
+cv.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; select(pick(e)); });
+cv.addEventListener('dblclick', e => { const pi = pick(e); if (pi !== null) select(pi, { fly: true }); });
+
+// ------------------------------------------------------------------ views, controls
+const VIEWS = {
+  Overview: [[900, -2500, 3300], [2500, 900, 950]], Marking: [[2580, 450, 1900], [2580, 1150, 958]], Input: [[350, -420, 1480], [1150, 760, 960]],
+  Output: [[4650, -450, 1520], [3850, 760, 960]], Top: [[2450, 848, 4300], [2450, 850, 900]], Front: [[2450, -5300, 1350], [2450, 850, 1000]] };
+function view(n, now) {
+  const v = VIEWS[n], t = W(...v[1]), p = W(...v[0]).sub(t).multiplyScalar(clamp(2.1 / Math.max(cam.aspect, 0.3), 1, 3.4)).add(t);  // keep the horizontal coverage of the desktop framing
+  document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', b.textContent === n));
+  if (reduced || now === undefined) { cam.position.copy(p); ctl.target.copy(t); tw = null; return; }
+  tw = { p0: cam.position.clone(), t0: ctl.target.clone(), p, t, s: now, d: 900 };
+}
+$('#views').innerHTML = Object.keys(VIEWS).map(n => '<button aria-pressed="false">' + n + '</button>').join('');
+$('#views').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') view(e.target.textContent, performance.now()); });
+ctl.addEventListener('start', () => { tw = null; document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', 'false')); });
+let simT = 0, speed = 1, playing = true;
+const SPEEDS = [0.25, 0.5, 1, 2, 5, 10];
+$('#speed').innerHTML = SPEEDS.map(s => '<button aria-pressed="' + (s === 1) + '">' + s + '×</button>').join('');
+$('#speed').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; speed = parseFloat(b.textContent);
+  [...$('#speed').children].forEach(x => x.setAttribute('aria-pressed', x === b)); });
+const setPlay = p => { playing = p; $('#play').textContent = p ? 'Pause' : 'Play'; $('#play').setAttribute('aria-pressed', p); };
+$('#play').addEventListener('click', () => setPlay(!playing));
+const restart = () => { simT = 1.6 * T; };
+$('#restart').addEventListener('click', restart);
+$('#scen').innerHTML = SIM.scen.map(s => '<option value="' + s.id + '">' + esc(s.id + ' · ' + s.name + ' · ' + s.carrier.n + ' units · LMP-2' + s.cfg) + '</option>').join('');
+const SH = ['Open', 'Glass', 'Closed'];
+$('#shell').innerHTML = SH.map(s => '<button aria-pressed="' + (s === 'Open') + '">' + s + '</button>').join('');
+function setShell(mode) {
+  shellMode = mode;
+  for (const m of shellM) { const base = mode === 'Glass' ? m.userData.mt : m.userData.m0; if (m.material === m.userData.base) m.material = base; m.userData.base = base; }
+  [...$('#shell').children].forEach(b => b.setAttribute('aria-pressed', b.textContent === mode));
+  applyVis();
+}
+$('#shell').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setShell(b.textContent); });
+function applyScenario(id) {
+  setScenario(id);
+  flipOn = S.carrier.kind === 'boat'; $('#flip').checked = flipOn; $('#flipw').style.display = cfg === 'C' ? '' : 'none';
+  if (iso && !modsNow().includes(iso)) iso = null;
+  isoOptions(); applyVis(); planExplode(); applyExplode(); buildBalloons();
+  if (sec.axis) applySection(false);
+  if (sel !== null && !partShown(sel)) select(null); else { renderInsp(); showDims(); }
+  renderList(); renderBrk(); labels(true);
+  JC.clear(); restart(); updateSub(); renderCycle();
+}
+function updateSub() {
+  $('#sub').textContent = S.id + ' · ' + S.name + ' · LMP-2' + cfg + ' · ' + car.n + ' units per ' + (car.kind === 'strip' ? 'strip' : car.kind) + ' · lane cycle ' + T.toFixed(1) +
+    ' s · model ' + k1(Rc * car.n * 3600) + ' UPH theoretical' + (lockB ? ' (lane B locked out)' : '');
+}
+$('#scen').addEventListener('change', e => applyScenario(e.target.value));
+$('#lock').addEventListener('change', e => { lockB = e.target.checked; Rc = (lockB ? 1 : 2) / T; JC.clear(); restart(); updateSub(); renderCycle(); });
+$('#flip').addEventListener('change', e => { flipOn = e.target.checked; JC.clear(); });
+$('#lbl').checked = innerWidth > 760;
+$('#lbl').addEventListener('change', () => labels(false));
+document.addEventListener('keydown', e => {
+  if (!lb.hidden) {
+    if (e.key === 'Escape') closeDwg();
+    else if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === $('#lbx') ? $('#lbz') : $('#lbx')).focus(); }
+    return;
+  }
+  const ae = document.activeElement;
+  if (e.code === 'Space' && !/SELECT|INPUT|BUTTON|TEXTAREA/.test(ae.tagName) && !ae.closest('tr')) { e.preventDefault(); setPlay(!playing); }
+  if (e.key === 'Escape' && sel !== null) select(null);
+});
+const ro = new ResizeObserver(() => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  const cur = document.querySelector('#views button[aria-pressed="true"]'); if (cur && !tw) view(cur.textContent); });  // re-frame a preset view after a resize or rotation
+ro.observe(stage);
+
+// ------------------------------------------------------------------ start
+renderDwgs(); renderInsp();
+$('#scen').value = 'S3'; applyScenario('S3'); setShell('Open'); view('Overview'); setTab('parts');
+$('#load').remove();
+let last = performance.now(), lastUI = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing && !drag) simT += dt * speed;
+  if (tw) { const f = sm((now - tw.s) / tw.d); cam.position.lerpVectors(tw.p0, tw.p, f); ctl.target.lerpVectors(tw.t0, tw.t, f); if (f >= 1) tw = null; }
+  update(simT); ctl.update(); renderer.render(scene, cam); labels(false); placeBalloons(); placeDims(); gantt(simT);
+  if (now - lastUI > 200) { ui(simT); lastUI = now; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.LMP2 = { seek: t => (simT = t), play: setPlay, scenario: id => { $('#scen').value = id; applyScenario(id); }, view: n => view(n), shell: setShell,
+  lock: v => { $('#lock').checked = v; $('#lock').dispatchEvent(new Event('change')); }, flip: v => { $('#flip').checked = v; flipOn = v; JC.clear(); },
+  get t() { return simT; }, get T() { return T; }, state: () => state, select: (pi, o) => select(pi, o), j: n => J(n), pose: (n, t) => pose(n, t),
+  dbg: () => ({ bodies: bodyIM.count, units: unitIM.count, cfg, IN, OUT, yRail, LY, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, meshes: picks.length, mats: MATS.size }),
+  look: (p, t) => { cam.position.copy(W(...p)); ctl.target.copy(W(...t)); tw = null; },
+  iso: m => isolate(m), explode: f => { setExplode(f); if (iso) flyModule(); }, section: (a, f, flip) => { if (f !== undefined) { sec.f = f; $('#secp').value = Math.round(f * 1000); } setSection(a, flip === undefined); if (flip !== undefined) { sec.flip = flip; applySection(false); } },
+  fly: pi => flyTo(pi), find: s => PR.map((r, i) => (r[2].includes(s) ? i : -1)).filter(i => i >= 0), tab: setTab, dwg: openDwg, closeDwg,
+  search: s => { $('#q').value = s; renderList(); }, get sel() { return sel; },
+  uph: () => ({ sim: (unitsDone(simT) - unitsDone(simT - T)) * 3600 / T, model: Rc * car.n * 3600, oee: Rc * car.n * 3600 * S.P * S.A * S.Q, T }), ready: true };
+}
+</script>
+</body>
+</html>
